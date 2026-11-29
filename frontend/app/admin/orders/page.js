@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { api, post, useDebounced, useFetch } from '@/lib/admin-api';
 import { taka, fmtDateTime } from '@/lib/format';
-import { Alert, Badge, Btn, Card, IconBtn, Menu, MenuItem, PageHeader, Pagination, SearchBox, StatusBadge, Tabs, Select, useToast, I } from '@/components/admin/ui/kit';
+import { Alert, Badge, Btn, Card, IconBtn, Menu, MenuItem, PageHeader, Pagination, SearchBox, StatusBadge, Tabs, Select, Modal, useToast, I } from '@/components/admin/ui/kit';
 import { STATUS_ORDER, useOrderMeta, statusLabel } from '@/components/admin/orders/common';
 import { useAdmin } from '@/components/admin/AdminContext';
 import { todayStr } from '@/lib/format';
@@ -29,6 +29,7 @@ function OrdersInner() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [selected, setSelected] = useState(new Set());
+  const [printIds, setPrintIds] = useState(null);
   const q = useDebounced(search);
   const query = { status, search: q || undefined, source: source || undefined, assigned: assigned || undefined, from: from || undefined, to: to || undefined, page, limit };
   const { data, loading, error, reload } = useFetch('/orders', query);
@@ -41,6 +42,13 @@ function OrdersInner() {
   const items = data?.items || [];
   const allSelected = items.length > 0 && items.every((o) => selected.has(o.id));
   const toggle = (id) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
+  function choosePrintFormat(format) {
+    if (!printIds?.length || !['invoice', 'pos'].includes(format)) return;
+    const ids = printIds.join(',');
+    setPrintIds(null);
+    router.push(`/admin/orders/print?ids=${ids}&format=${format}`);
+  }
 
   async function bulk(body, okMsg) {
     try {
@@ -88,7 +96,7 @@ function OrdersInner() {
           <Menu align="left" trigger={() => <Btn size="sm" variant="soft" icon="tag">Set source</Btn>}>
             {meta.sources.map((s) => <MenuItem key={s.code} onClick={() => bulk({ action: 'source', source: s.code })}>{s.name}</MenuItem>)}
           </Menu>
-          <Btn size="sm" variant="soft" icon="print" onClick={() => router.push(`/admin/orders/print?ids=${[...selected].join(',')}`)}>Print invoices</Btn>
+          <Btn size="sm" variant="soft" icon="print" onClick={() => setPrintIds([...selected])}>Print selected</Btn>
           <button className="ml-auto text-white/70 hover:text-white" onClick={() => setSelected(new Set())}>Clear</button>
         </div>
       )}
@@ -132,7 +140,7 @@ function OrdersInner() {
                   <td className="px-3 py-3 text-xs text-taupe-700">{o.courier_name ? <><p className="font-medium">{o.courier_name}</p><p className="text-taupe-600">{o.consignment_id}</p></> : <span className="text-taupe-300">—</span>}</td>
                   <td className="px-3 py-3"><div className="flex justify-end gap-1">
                     {canManage && o.status === 'placed' && <IconBtn icon="check" label="Approve" variant="soft" onClick={async () => { try { await api(`/orders/${o.id}/status`, { method: 'PATCH', body: { status: 'confirmed' } }); toast(`${o.order_no} approved`); reload(); } catch (e) { toast(e.message, 'error'); } }} />}
-                    <IconBtn icon="print" label="Print invoice" onClick={() => router.push(`/admin/orders/print?ids=${o.id}`)} />
+                    <IconBtn icon="print" label="Print order" onClick={() => setPrintIds([o.id])} />
                     <IconBtn icon="eye" label="Open" onClick={() => router.push(`/admin/orders/${o.id}`)} />
                   </div></td>
                 </tr>
@@ -145,6 +153,38 @@ function OrdersInner() {
           <select aria-label="Rows per page" value={limit} onChange={(e) => setLimit(Number(e.target.value))} className="rounded-full bg-taupe-100 px-3 py-1.5 text-sm">{[10, 20, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}</select>
         </div>
       </Card>
+
+      {printIds?.length > 0 && (
+        <Modal
+          title={printIds.length === 1 ? 'Print order' : `Print ${printIds.length} orders`}
+          onClose={() => setPrintIds(null)}
+          width="max-w-md"
+        >
+          <p className="mb-4 text-sm text-taupe-600">
+            Choose a print format. You can print or save it as PDF from the preview page.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => choosePrintFormat('invoice')}
+              className="flex flex-col items-start gap-2 rounded-xl border border-taupe-200 bg-white p-4 text-left transition-colors hover:border-primary hover:bg-taupe-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <I name="print" size={24} className="text-taupe-900" />
+              <span className="font-bold">Invoice</span>
+              <span className="text-xs text-taupe-600">Full-page invoice · A4 / PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => choosePrintFormat('pos')}
+              className="flex flex-col items-start gap-2 rounded-xl border border-taupe-200 bg-white p-4 text-left transition-colors hover:border-primary hover:bg-taupe-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <I name="receipt" size={24} className="text-taupe-900" />
+              <span className="font-bold">POS Receipt</span>
+              <span className="text-xs text-taupe-600">Compact receipt · POS-style print</span>
+            </button>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }

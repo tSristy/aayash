@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from '@/components/admin/Icon';
 import { getSession, login } from '@/lib/auth';
 import useLogo from '@/lib/useLogo';
@@ -16,25 +16,61 @@ export default function LoginPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const signingIn = useRef(false);
 
   useEffect(() => {
     let active = true;
-    getSession().then((s) => { if (active && s) window.location.replace('/admin'); });
+    getSession().then((s) => {
+      if (active && !signingIn.current && s) {
+        window.location.replace('/admin');
+      }
+    });
     return () => { active = false; };
   }, [router]);
 
   const submit = async (e) => {
     e.preventDefault();
-    if (submitting) return;
+    // A ref also protects against two submits before React updates the button.
+    if (signingIn.current) return;
+    signingIn.current = true;
     setSubmitting(true);
     setError('');
+
     try {
-      await login(username, password);
-      // Hard navigation: the client router may hold a cached "redirect to /login" for /admin from before sign-in.
-      window.location.assign('/admin');
-      return;
-    } catch (err) { setError(err.message || 'Sign in failed.'); }
-    finally { setSubmitting(false); }
+      const user = await login(username, password);
+
+      // Verify the new HttpOnly session through the same-origin proxy before
+      // loading the protected server-rendered /admin route. Never repeat the
+      // credential POST merely because the new cookie is not ready yet.
+      let verified = false;
+
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const session = await getSession();
+
+        if (session?.id === user.id) {
+          verified = true;
+          break;
+        }
+
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
+        }
+      }
+
+      if (!verified) {
+        throw new Error(
+          'Credentials accepted, but the session could not be confirmed. ' +
+          'Check that you are using the same site address and that cookies are enabled.'
+        );
+      }
+
+      // Full navigation avoids stale pre-login Next.js router cache entries.
+      window.location.replace('/admin');
+    } catch (err) {
+      setError(err?.message || 'Sign in failed.');
+      signingIn.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (

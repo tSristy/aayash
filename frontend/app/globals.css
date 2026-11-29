@@ -17,6 +17,10 @@
   body * { visibility: hidden !important; }
   #print-area, #print-area * { visibility: visible !important; }
   #print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  /* Multi-page invoice/receipt previews need to stay in document flow
+     so the browser can paginate them rather than clipping absolute content. */
+  #print-area.print-document { position: static; left: auto; top: auto; width: auto; display: block !important; }
+  #print-area.print-document article { break-inside: avoid; page-break-inside: avoid; }
 }
 
 /* Rich-text editor and published CMS content share these defaults. */

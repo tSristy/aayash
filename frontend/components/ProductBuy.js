@@ -8,10 +8,44 @@ import Button from './ui/Button';
 import Badge from './ui/Badge';
 import Stepper from './ui/Stepper';
 import { money } from '@/lib/format';
+import { useSite } from './SiteContext';
+import { WhatsAppIcon, PhoneCallIcon, ShareIcon } from './ui/Icons';
 
 const labelClass = 'mb-2 text-xs font-semibold uppercase tracking-wide text-muted';
-const storePhone = process.env.NEXT_PUBLIC_STORE_PHONE || '';
-const whatsAppNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '';
+/**
+ * Contact details come from Admin > Website > Theme & branding.
+ * Older NEXT_PUBLIC_* values remain as a fallback for existing deployments.
+ */
+function toWhatsAppNumber(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+
+  let phone = raw;
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const url = new URL(raw);
+      const host = url.hostname.toLowerCase();
+      if (!['wa.me', 'api.whatsapp.com', 'web.whatsapp.com'].includes(host)) return '';
+      phone = url.searchParams.get('phone') || url.pathname.split('/').filter(Boolean)[0] || '';
+    } catch {
+      return '';
+    }
+  }
+
+  const digits = phone.replace(/\D/g, '');
+  // Handle Bangladesh local / international phone formats.
+  if (/^01[3-9]\d{8}$/.test(digits)) return `88${digits}`;
+  if (/^1[3-9]\d{8}$/.test(digits)) return `880${digits}`;
+  if (/^8801[3-9]\d{8}$/.test(digits)) return digits;
+
+  // Other countries may use WhatsApp numbers as well.
+  return /^\d{8,15}$/.test(digits) ? digits : '';
+}
+
+function toCallHref(value) {
+  const digits = String(value || '').trim().replace(/[\s().-]/g, '');
+  return /^\+?\d{7,15}$/.test(digits) ? `tel:${digits}` : '';
+}
 
 function initialSelection(product) {
   const defaultVariant = product.variants.find((variant) => variant.is_default)
@@ -34,6 +68,7 @@ function initialSelection(product) {
 export default function ProductBuy({ product }) {
   const router = useRouter();
   const { add } = useCart();
+  const { settings = {} } = useSite();
   const [selected, setSelected] = useState(() => initialSelection(product));
   const [fallbackId, setFallbackId] = useState(() => (
     product.variants.find((variant) => variant.is_default)?.id
@@ -42,6 +77,13 @@ export default function ProductBuy({ product }) {
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [shared, setShared] = useState(false);
+
+  const whatsAppNumber = toWhatsAppNumber(
+    settings.social_whatsapp || process.env.NEXT_PUBLIC_WHATSAPP_NUMBER
+  );
+  const callHref = toCallHref(
+    settings.contact_phone || process.env.NEXT_PUBLIC_STORE_PHONE
+  );
 
   const options = (product.options || []).filter((option) => option.values.length);
   const chosenValues = Object.values(selected);
@@ -108,9 +150,15 @@ export default function ProductBuy({ product }) {
     }
   }
 
-  const message = encodeURIComponent(
-    `Hello Ayashmart, I want to order ${product.name} (${variant?.label || 'please advise'}) × ${qty}.`
-  );
+  const message = encodeURIComponent([
+    'Hello Ayashmart, I would like to place an order:',
+    `Product: ${product.name}`,
+    `Variant: ${variant?.label || 'Please confirm'}`,
+    `Quantity: ${qty}`,
+    variant ? `Unit price: ${money(unitPrice)}` : null,
+    variant ? `Product subtotal: ${money(unitPrice * qty)}` : null,
+    'Please confirm availability, delivery charges and the final amount.',
+  ].filter(Boolean).join('\n'));
 
   return (
     <div>
@@ -212,33 +260,43 @@ export default function ProductBuy({ product }) {
         </Button>
       </div>
 
-      {(whatsAppNumber || storePhone) && (
-        <div className="mb-3 grid max-w-[480px] grid-cols-2 gap-3">
-          {whatsAppNumber && (
-            <a
-              href={`https://wa.me/${whatsAppNumber}?text=${message}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-lg border border-line px-4 py-2.5 text-center text-sm font-semibold hover:border-ink"
-            >
-              Order on WhatsApp
-            </a>
-          )}
-          {storePhone && (
-            <a
-              href={`tel:${storePhone}`}
-              className="rounded-lg border border-line px-4 py-2.5 text-center text-sm font-semibold hover:border-ink"
-            >
-              Call for Order
-            </a>
-          )}
-        </div>
-      )}
-
-      <div className="flex max-w-[480px] gap-6 border-t border-line pt-4 text-sm text-muted">
-        <button type="button" onClick={onShare} className="hover:text-ink">
+      <div className="max-w-[480px] border-t border-line pt-4">
+        <button
+          type="button"
+          onClick={onShare}
+          className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-brown focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown"
+        >
+          <ShareIcon size={17} />
           {shared ? 'Link copied' : 'Share this product'}
         </button>
+
+        {(whatsAppNumber || callHref) && (
+          <div className="grid grid-cols-[1.4fr_1fr] gap-3">
+            {whatsAppNumber && (
+              <a
+                href={`https://wa.me/${whatsAppNumber}?text=${message}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Order ${product.name} on WhatsApp`}
+                className="inline-flex min-h-[46px] min-w-0 items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2.5 text-center text-sm font-semibold text-emerald-900 transition-colors hover:border-emerald-400 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
+              >
+                <WhatsAppIcon size={20} />
+                Order on WhatsApp
+              </a>
+            )}
+            {callHref && (
+              <a
+                href={callHref}
+                aria-label={`Call to order ${product.name}`}
+                style={!whatsAppNumber ? { gridColumn: 2 } : undefined}
+                className="inline-flex min-h-[46px] min-w-0 items-center justify-center gap-2 rounded-lg border border-line bg-tint px-2.5 py-2.5 text-center text-sm font-semibold text-brown transition-colors hover:border-brown hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown"
+              >
+                <PhoneCallIcon size={19} />
+                Call for Order
+              </a>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
