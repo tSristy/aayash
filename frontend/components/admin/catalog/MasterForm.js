@@ -148,6 +148,27 @@ export default function MasterForm({ entity, id }) {
           <section className={`${cardClass} grid gap-5`}>
             <h3 className="text-lg">{title} Details</h3>
 
+            {isCategory && (
+              <label className={labelClass}>
+                Parent Category
+                <select
+                  className={inputClass}
+                  value={form.parent_id}
+                  onChange={(event) => update('parent_id', event.target.value)}
+                >
+                  <option value="">None (Top-level)</option>
+                  {parents
+                    .filter((category) => (
+                      String(category.id) !== String(id) &&
+                      (category.is_active || String(category.id) === String(form.parent_id))
+                    ))
+                    .map((category) => (
+                      <option value={category.id} key={category.id}>{category.name}</option>
+                    ))}
+                </select>
+              </label>
+            )}
+
             <label className={labelClass}>
               Name *
               <input
@@ -176,25 +197,6 @@ export default function MasterForm({ entity, id }) {
 
             {isCategory && (
               <>
-                <label className={labelClass}>
-                  Parent Category
-                  <select
-                    className={inputClass}
-                    value={form.parent_id}
-                    onChange={(event) => update('parent_id', event.target.value)}
-                  >
-                    <option value="">None (Top-level)</option>
-                    {parents
-                      .filter((category) => (
-                        String(category.id) !== String(id) &&
-                        (category.is_active || String(category.id) === String(form.parent_id))
-                      ))
-                      .map((category) => (
-                        <option value={category.id} key={category.id}>{category.name}</option>
-                      ))}
-                  </select>
-                </label>
-
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className={labelClass}>
                     Emoji (Admin legacy, not used as store cover)
