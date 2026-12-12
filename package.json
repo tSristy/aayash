@@ -1,0 +1,11 @@
+{
+  "name": "aayash-emart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aayash E-Mart: one-app launcher for hosts that run a single Node.js app (backend + frontend together).",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "npm --prefix backend install --omit=dev && npm --prefix frontend install --include=dev && npm --prefix frontend run build",
+    "start": "node start-all.js"
+  }
+}

@@ -14,7 +14,14 @@ function localUploadDirectory() {
 
 async function saveLocalImage({ buffer, extension }) {
   if (process.env.NODE_ENV === 'production') {
-    throw new ImageUploadError('Local media storage is disabled in production.', 503);
+    // Local files are only allowed in production when the owner opts in AND points to a folder outside the app's
+    // build folder (a redeploy replaces that folder, which would delete every uploaded image).
+    if (process.env.MEDIA_ALLOW_LOCAL !== 'true') {
+      throw new ImageUploadError('Local media storage is disabled in production.', 503);
+    }
+    if (!process.env.MEDIA_UPLOAD_DIR || !path.isAbsolute(process.env.MEDIA_UPLOAD_DIR)) {
+      throw new ImageUploadError('Set MEDIA_UPLOAD_DIR to an absolute folder outside the app before using local storage in production.', 503);
+    }
   }
 
   const directory = localUploadDirectory();

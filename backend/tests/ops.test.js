@@ -241,3 +241,23 @@ test('customer accounts: register, login, own orders, logout', async () => {
   assert.equal((await t.raw('POST', '/api/customer/auth/logout', { origin: false, cookie })).status, 200);
   assert.equal((await t.raw('GET', '/api/customer/me', { origin: false, cookie })).body.customer ?? null, null);
 });
+
+test('purchases: edit changes quantity, stock and supplier due; stale or cancelled purchases are refused', async () => {
+  const p = await t.product({ price: 100, cost: 40, stock: 10 });
+  const sup = await admin.post(`${O}/suppliers`, { name: 'Edit Farms', phone: '01700000001' });
+  const pur = await admin.post(`${O}/purchases`, { supplierId: sup.body.id, items: [{ variantId: p.variantId, qty: 10, unitCost: 60 }], paid: 0, accountId });
+  assert.equal(pur.status, 201, JSON.stringify(pur.body));
+  assert.equal(await t.stock(p.variantId), 20);
+  const d1 = (await admin.get(`${O}/purchases/${pur.body.id}`)).body;
+  const edit = await admin.put(`${O}/purchases/${pur.body.id}`, { revision: d1.revision, supplierId: sup.body.id, date: d1.purchase_date || d1.date, discount: 0, note: 'corrected', items: [{ variantId: p.variantId, qty: 15, unitCost: 60 }] });
+  assert.equal(edit.status, 200, JSON.stringify(edit.body));
+  assert.equal(await t.stock(p.variantId), 25, 'stock follows the edited quantity');
+  assert.equal(Number((await admin.get(`${O}/suppliers/${sup.body.id}`)).body.due), 900, 'due follows 15 × 60');
+  const stale = await admin.put(`${O}/purchases/${pur.body.id}`, { revision: d1.revision, supplierId: sup.body.id, date: d1.purchase_date || d1.date, items: [{ variantId: p.variantId, qty: 1, unitCost: 60 }] });
+  assert.equal(stale.status, 409, 'an old copy of the page cannot overwrite the newer edit');
+  await admin.post(`${O}/purchases/${pur.body.id}/cancel`);
+  assert.equal(await t.stock(p.variantId), 10);
+  const d2 = (await admin.get(`${O}/purchases/${pur.body.id}`)).body;
+  const after = await admin.put(`${O}/purchases/${pur.body.id}`, { revision: d2.revision, supplierId: sup.body.id, date: d2.purchase_date || d2.date, items: [{ variantId: p.variantId, qty: 3, unitCost: 60 }] });
+  assert.equal(after.status, 409, 'cancelled purchases are read-only');
+});
