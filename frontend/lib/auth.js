@@ -3,15 +3,24 @@ const PREFIX = '/api/admin/auth';
 
 export async function login(username, password) {
   let res;
-  try {
-    res = await fetch(`${PREFIX}/login`, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-      cache: 'no-store',
-    });
-  } catch { throw new Error('Cannot connect to the backend. Please try again.'); }
+  // If the backend is still starting or restarting, the first attempt can fail with a 5xx or a dropped connection.
+  // Wrong passwords (401) are never retried; only server errors are, once, after a short wait.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      res = await fetch(`${PREFIX}/login`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+        cache: 'no-store',
+      });
+    } catch {
+      res = null;
+      if (attempt === 1) throw new Error('Cannot connect to the backend. Please try again.');
+    }
+    if (res && res.status < 500) break;
+    if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+  }
   if (!res.ok) {
     if (res.status === 401) {
       throw new Error('Incorrect username or password.');

@@ -14,7 +14,7 @@ export default function TrustStrip({ settings = {} }) {
     <Container className="mt-12 sm:mt-14">
       <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
         {items.map(([Icon, title, text]) => (
-          <div key={title} className="flex items-center gap-3.5 bg-white px-5 py-4">
+          <div key={title} className="flex items-center gap-3.5 bg-canvas px-5 py-4">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-tint text-brown"><Icon size={22} /></span>
             <div><p className="text-sm font-semibold text-ink">{title}</p><p className="text-xs text-muted">{text}</p></div>
           </div>

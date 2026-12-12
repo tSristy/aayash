@@ -37,6 +37,11 @@ router.get('/pages/:slug', route(async (req, res) => {
 
 const lines = (t) => String(t || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => l.split('|').map((x) => x.trim()));
 
+router.get('/home-sections', route(async (_req, res) => {
+  const [rows] = await pool.query('SELECT id, title, subtitle, source, source_value, product_ids, limit_n, layout, banner_url, link_url FROM home_sections WHERE is_active = 1 ORDER BY sort_order, id LIMIT 30');
+  res.json({ items: rows.map((r) => { let ids = []; try { ids = typeof r.product_ids === 'string' ? JSON.parse(r.product_ids) : (r.product_ids || []); } catch { ids = []; } return { ...r, product_ids: Array.isArray(ids) ? ids.map(Number).filter(Boolean) : [] }; }) });
+}));
+
 router.get('/landing/:slug', route(async (req, res) => {
   const [[page]] = await pool.query('SELECT * FROM landing_pages WHERE slug = ? AND is_published = 1', [String(req.params.slug).slice(0, 120)]);
   if (!page) throw new HttpError(404, 'Page not found.');

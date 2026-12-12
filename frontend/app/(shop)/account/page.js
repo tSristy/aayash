@@ -7,7 +7,7 @@ import Field, { inputCls } from '@/components/ui/Field';
 import { useSite } from '@/components/SiteContext';
 import { money } from '@/lib/format';
 
-const input = `${inputCls}  !border-line !bg-white`;
+const input = `${inputCls}  !border-line !bg-canvas`;
 const on = (v) => v === '1' || v === 1;
 const post = async (path, body) => {
   const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -41,7 +41,7 @@ export default function Account() {
       <div className="mx-auto max-w-3xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><div><h1 className="font-bold text-4xl">Hello, {me.name}</h1><p className="text-sm text-ink/80">{me.phone?.includes(':') ? '' : me.phone}</p></div><Button variant="outline" onClick={logout}>Sign out</Button></div>
         <h2 className="mb-3 font-bold text-2xl">Your orders</h2>
-        <div className="border border-line bg-white">{orders.length === 0 && <p className="p-6 text-ink/80">No orders yet. <Link className="text-brown underline" href="/products">Start shopping</Link></p>}
+        <div className="border border-line bg-canvas">{orders.length === 0 && <p className="p-6 text-ink/80">No orders yet. <Link className="text-brown underline" href="/products">Start shopping</Link></p>}
           {orders.map((o) => <Link key={o.order_no} href={`/orders/tracking?orderNo=${o.order_no}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4 last:border-0 hover:bg-tint"><div><p className="font-mono font-bold">{o.order_no}</p><p className="text-xs text-muted">{new Date(o.created_at).toLocaleDateString()}</p></div><span className="text-sm">{o.status_label}</span><b>{money(o.total)}</b></Link>)}</div>
       </div>
     </Container>
@@ -59,7 +59,7 @@ export default function Account() {
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <Button size="lg" block disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</Button>
         </form>
-        {social.length > 0 && <div className="mt-5 grid gap-2 border-t border-line pt-5"><p className="text-center text-xs text-muted">or continue with</p>{social.map(([k, l]) => <a key={k} href={`/api/customer/auth/${k}/start`} className="border border-ink py-3 text-center text-xs font-semibold hover:bg-white">{l}</a>)}</div>}
+        {social.length > 0 && <div className="mt-5 grid gap-2 border-t border-line pt-5"><p className="text-center text-xs text-muted">or continue with</p>{social.map(([k, l]) => <a key={k} href={`/api/customer/auth/${k}/start`} className="border border-ink py-3 text-center text-xs font-semibold hover:bg-canvas">{l}</a>)}</div>}
       </div>
     </Container>
   );

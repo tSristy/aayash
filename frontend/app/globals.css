@@ -4,7 +4,7 @@
 
 /* Only global element defaults live here. Everything else is Tailwind classes + the theme in tailwind.config.js */
 @layer base {
-  :root { --c-primary: 37 99 235; --c-primary-hover: 29 78 216; --c-primary-deep: 29 78 216; --c-primary-soft: 147 197 253; --c-footer: 15 23 42; --c-accent: 37 99 235; }
+  :root { --c-primary-hover: 229 138 46; --c-primary-deep: 107 57 0; --c-primary-soft: 255 204 148; --c-bg: 255 255 255; --c-tint: 250 245 239; --c-line: 234 227 219; --c-heading: 7 9 59; --c-text: 35 37 63; --c-muted: 107 110 138; --c-primary: 255 153 51; --c-on-primary: 7 9 59; --c-accent: 255 153 51; --c-on-accent: 7 9 59; --c-search: 7 9 59; --c-topbar: 250 245 239; --c-topbar-text: 7 9 59; --c-menu: 7 9 59; --c-menu-text: 255 255 255; --c-menu-hover: 255 153 51; --c-footer: 7 9 59; --c-footer-text: 255 255 255; }
   html { scroll-behavior: smooth; overflow-y: scroll; }
   body { @apply bg-canvas font-sans text-ink antialiased; }
   h1, h2, h3, h4 { @apply font-display font-bold leading-tight tracking-tight; }

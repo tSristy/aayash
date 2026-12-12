@@ -9,7 +9,7 @@ export default async function Deals() {
   const deals = await safe('/api/products?combo=1&limit=60&sort=newest', []);
   return (
     <Section className="pt-6 sm:pt-8">
-      <div className="flex items-center gap-3"><PageTitle className="!mb-0">Hot deals</PageTitle><span className="rounded-md bg-accent px-2 py-0.5 text-xs font-bold uppercase text-ink">Hot</span></div>
+      <div className="flex items-center gap-3"><PageTitle className="!mb-0">Hot deals</PageTitle><span className="rounded-md bg-accent px-2 py-0.5 text-xs font-bold uppercase text-onaccent">Hot</span></div>
       <p className="mb-6 mt-2 text-sm text-muted">Combo packs with free gifts. Buy the pack and the extras are on us.</p>
       {deals.length === 0 ? (
         <div className="rounded-xl border border-line p-10 text-center">

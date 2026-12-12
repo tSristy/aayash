@@ -58,7 +58,7 @@ export default async function ProductPage({ params }) {
       </Container>
 
       <Container className="mt-10">
-        <div className="rounded-xl border border-line bg-white p-5 sm:p-8"><ProductTabs product={p} /></div>
+        <div className="rounded-xl border border-line bg-canvas p-5 sm:p-8"><ProductTabs product={p} /></div>
       </Container>
 
       {p.related?.length > 0 && (

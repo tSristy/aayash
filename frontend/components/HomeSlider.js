@@ -22,7 +22,7 @@ export default function HomeSlider({ slides }) {
                     <div className="max-w-[min(30rem,80%)] text-white">
                       {s.title && <h2 className="text-2xl font-bold leading-tight sm:text-4xl lg:text-5xl">{s.title}</h2>}
                       {s.subtitle && <p className="mt-2 text-sm text-white/90 sm:mt-3 sm:text-lg">{s.subtitle}</p>}
-                      {s.button_text && <span className="mt-4 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-ink sm:mt-6 sm:px-7 sm:py-3">{s.button_text}</span>}
+                      {s.button_text && <span className="mt-4 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-onprimary sm:mt-6 sm:px-7 sm:py-3">{s.button_text}</span>}
                     </div>
                   </div>
                 </div>
@@ -36,9 +36,9 @@ export default function HomeSlider({ slides }) {
         })}
       </div>
       {n > 1 && <>
-        <button aria-label="Previous slide" onClick={() => setI((i - 1 + n) % n)} className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow hover:bg-white sm:grid"><ChevronLeft size={20} /></button>
-        <button aria-label="Next slide" onClick={() => setI((i + 1) % n)} className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow hover:bg-white sm:grid"><ChevronRight size={20} /></button>
-        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2">{slides.map((_, k) => <button key={k} aria-label={`Slide ${k + 1}`} onClick={() => setI(k)} className={`h-2 rounded-full transition-all ${k === i ? 'w-6 bg-white' : 'w-2 bg-white/60'}`} />)}</div>
+        <button aria-label="Previous slide" onClick={() => setI((i - 1 + n) % n)} className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow hover:bg-canvas sm:grid"><ChevronLeft size={20} /></button>
+        <button aria-label="Next slide" onClick={() => setI((i + 1) % n)} className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow hover:bg-canvas sm:grid"><ChevronRight size={20} /></button>
+        <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2">{slides.map((_, k) => <button key={k} aria-label={`Slide ${k + 1}`} onClick={() => setI(k)} className={`h-2 rounded-full transition-all ${k === i ? 'w-6 bg-canvas' : 'w-2 bg-white/60'}`} />)}</div>
       </>}
     </div>
   );

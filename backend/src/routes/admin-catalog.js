@@ -10,6 +10,7 @@ const attributeRoutes = require('./admin/catalog/AttributeDefinitionRoutes');
 const productRoutes = require('./admin/catalog/ProductRoutes');
 const categoryRoutes = require('./admin/catalog/CategoryRoutes');
 const brandRoutes = require('./admin/catalog/BrandRoutes');
+const optionSetRoutes = require('./admin/catalog/OptionSetRoutes');
 const mediaRoutes = require('./admin/media/MediaRoutes');
 
 const router = express.Router();
@@ -35,6 +36,7 @@ router.use('/attributes', attributeRoutes);
 router.use('/products', productRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/brands', brandRoutes);
+router.use('/option-sets', optionSetRoutes);
 router.use('/media', mediaRoutes);
 
 module.exports = router;

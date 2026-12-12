@@ -203,7 +203,7 @@ export default function ProductBuy({ product }) {
                     className={`rounded-lg border px-4 py-2 text-sm transition-colors ${
                       selected[option.id] === value.id
                         ? 'border-brown bg-tint font-semibold text-brown'
-                        : 'border-line bg-white text-ink hover:border-ink'
+                        : 'border-line bg-canvas text-ink hover:border-ink'
                     }`}
                   >
                     {value.value}
@@ -228,7 +228,7 @@ export default function ProductBuy({ product }) {
                 className={`rounded-lg border px-4 py-2 text-sm disabled:opacity-40 ${
                   fallbackId === candidate.id
                     ? 'border-brown bg-tint font-semibold text-brown'
-                    : 'border-line bg-white text-ink hover:border-ink'
+                    : 'border-line bg-canvas text-ink hover:border-ink'
                 }`}
               >
                 {candidate.label}
@@ -290,6 +290,7 @@ export default function ProductBuy({ product }) {
                 aria-label={`Call to order ${product.name}`}
                 style={!whatsAppNumber ? { gridColumn: 2 } : undefined}
                 className="inline-flex min-h-[46px] min-w-0 items-center justify-center gap-2 rounded-lg border border-line bg-tint px-2.5 py-2.5 text-center text-sm font-semibold text-brown transition-colors hover:border-brown hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown"
+                className="inline-flex min-h-[46px] min-w-0 items-center justify-center gap-2 rounded-lg border border-line bg-tint px-2.5 py-2.5 text-center text-sm font-semibold text-brown transition-colors hover:border-brown hover:bg-canvas focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brown"
               >
                 <PhoneCallIcon size={19} />
                 Call for Order

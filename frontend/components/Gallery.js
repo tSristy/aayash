@@ -26,7 +26,7 @@ export default function Gallery({ product }) {
             type="button"
             onClick={() => setSelected(index)}
             aria-label={`Show product photo ${index + 1}`}
-            className={`aspect-square w-full overflow-hidden border bg-white transition-colors ${
+            className={`aspect-square w-full overflow-hidden border bg-canvas transition-colors ${
               index === selected ? 'border-primary' : 'border-line hover:border-ink'
             }`}
           >

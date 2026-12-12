@@ -5,7 +5,7 @@ import { money } from '@/lib/format';
 
 const thumb = (g) => (
   <li key={`${g.slug}-${g.label}`} className="flex w-[84px] flex-col items-center gap-1 text-center">
-    <span className="block h-16 w-16 overflow-hidden rounded-lg border border-line bg-white"><CatalogImage src={g.image_url} alt={g.name} className="h-full w-full" imageClassName="object-cover" fallbackText="" /></span>
+    <span className="block h-16 w-16 overflow-hidden rounded-lg border border-line bg-canvas"><CatalogImage src={g.image_url} alt={g.name} className="h-full w-full" imageClassName="object-cover" fallbackText="" /></span>
     <span className="line-clamp-2 text-[11px] leading-tight text-ink">{g.qty > 1 ? `${g.qty} × ` : ''}{g.name}</span>
   </li>
 );
@@ -36,7 +36,7 @@ export default function GiftBox({ product }) {
             : (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-brown/15 pt-3">
                 <p className="text-sm text-ink"><b>{c.name}</b> · {money(c.price)}{c.compare_at_price ? <s className="ml-1.5 text-xs text-muted">{money(c.compare_at_price)}</s> : null}</p>
-                <Link href={`/products/${c.slug}`} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-ink hover:bg-primary-hover">{c.stock < 1 ? 'See combo' : 'Get the combo'}</Link>
+                <Link href={`/products/${c.slug}`} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-onprimary hover:bg-primary-hover">{c.stock < 1 ? 'See combo' : 'Get the combo'}</Link>
               </div>
             )}
         </div>

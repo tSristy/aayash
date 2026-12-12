@@ -5,7 +5,7 @@ import Button from '@/components/ui/Button';
 import Field, { inputCls } from '@/components/ui/Field';
 import { useSite } from '@/components/SiteContext';
 
-const input = `${inputCls}  !border-line !bg-white`;
+const input = `${inputCls}  !border-line !bg-canvas`;
 export default function Contact() {
   const { settings: s } = useSite();
   const [f, setF] = useState({ name: '', phone: '', email: '', subject: '', message: '' });

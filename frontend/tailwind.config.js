@@ -8,8 +8,8 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        ink: '#2B2420',                 // body text (warm near-black)
-        brown: '#5E2409',               // logo bag brown: hero panel, offer band, headings
+        ink: 'rgb(var(--c-text) / <alpha-value>)',               // body text (Admin → Theme)
+        brown: 'rgb(var(--c-heading) / <alpha-value>)',          // headings and dark buttons (Admin → Theme)
         primary: {
           DEFAULT: 'rgb(var(--c-primary) / <alpha-value>)', // brand orange (#FF9933), overridable from Admin → Website → Theme
           hover: 'rgb(var(--c-primary-hover) / <alpha-value>)',
@@ -27,18 +27,22 @@ module.exports = {
           800: '#1E293B',
           900: '#0F172A',
         },
-        accent: 'rgb(var(--c-accent) / <alpha-value>)', // Hot tag and discount badges (Admin → Theme → Accent)
-        footer: 'rgb(var(--c-footer) / <alpha-value>)', // storefront footer background
-        canvas: '#FFFFFF',              // page background
+        onprimary: 'rgb(var(--c-on-primary) / <alpha-value>)', onaccent: 'rgb(var(--c-on-accent) / <alpha-value>)',
+        accent: 'rgb(var(--c-accent) / <alpha-value>)',
+        search: 'rgb(var(--c-search) / <alpha-value>)',
+        topbar: { DEFAULT: 'rgb(var(--c-topbar) / <alpha-value>)', text: 'rgb(var(--c-topbar-text) / <alpha-value>)' },
+        menu: { DEFAULT: 'rgb(var(--c-menu) / <alpha-value>)', text: 'rgb(var(--c-menu-text) / <alpha-value>)', hover: 'rgb(var(--c-menu-hover) / <alpha-value>)' },
+        footer: { DEFAULT: 'rgb(var(--c-footer) / <alpha-value>)', text: 'rgb(var(--c-footer-text) / <alpha-value>)' },
+        canvas: 'rgb(var(--c-bg) / <alpha-value>)',              // page background
         tint: {                         // soft cream/peach surfaces (also used for product tiles)
-          DEFAULT: '#FAF5EF',
+          DEFAULT: 'rgb(var(--c-tint) / <alpha-value>)',
           2: '#FDE9D6',
           3: '#F8EBDD',
           4: '#FFF5E3',
           5: '#FBE5D0',
         },
-        line: '#EAE3DB',                // thin warm-grey borders
-        muted: '#7A726A',               // secondary text
+        line: 'rgb(var(--c-line) / <alpha-value>)',              // thin borders
+        muted: 'rgb(var(--c-muted) / <alpha-value>)',            // secondary text
         peach: '#F3D9C2',               // light text on brown
         sand: '#E9D2BE',                // light text on ink (footer)
         wash: '#F4F6F9',                // admin page background

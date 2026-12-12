@@ -120,6 +120,12 @@ async function products(req, res) {
 
   if (deal) conditions.push('v.compare_at_price IS NOT NULL');
   if (combo) conditions.push('p.is_combo = 1');
+  if (req.query.featured) conditions.push('p.is_featured = 1');
+  // Hand-picked list (comma separated product ids); the order of the list is kept.
+  const pickIds = String(req.query.ids || '').split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 60);
+  if (req.query.ids !== undefined) {
+    if (pickIds.length) { conditions.push(`p.id IN (${pickIds.map(() => '?').join(', ')})`); args.push(...pickIds); } else conditions.push('1 = 0');
+  }
   if (brand) { conditions.push('b.slug = ?'); args.push(String(brand).slice(0, 140)); }
 
   const orderBy = {
@@ -133,7 +139,7 @@ async function products(req, res) {
   const rows = await query(`
     ${PUBLIC_PRODUCT_SQL}
     WHERE ${conditions.join(' AND ')}
-    ORDER BY ${orderBy}, p.id DESC
+    ORDER BY ${pickIds.length ? `FIELD(p.id, ${pickIds.join(',')})` : orderBy}, p.id DESC
     LIMIT ?
   `, [...args, limit]);
 

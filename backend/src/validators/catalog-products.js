@@ -37,16 +37,16 @@ function parseProduct(body) {
         if (optionCodes.has(c))
             throw new ValidationError('Duplicate option code.');
         optionCodes.add(c);
-        if (!Array.isArray(o.values) || o.values.length < 1 || o.values.length > 30)
-            throw new ValidationError('Every option requires 1-30 values.');
+        if (!Array.isArray(o.values) || o.values.length < 1 || o.values.length > 64)
+            throw new ValidationError('Every option requires 1-64 values.');
         const values = o.values.map(x => str(x, 100, 'Option value', true));
         if (new Set(values.map(x => x.toLowerCase())).size !== values.length)
             throw new ValidationError('Duplicate option value.');
         return { code: c, name: str(o.name, 100, 'Option name', true), values };
     });
     const rows = body.variants || [];
-    if (!Array.isArray(rows) || rows.length > 100)
-        throw new ValidationError('Maximum 100 variants per product.');
+    if (!Array.isArray(rows) || rows.length > 250)
+        throw new ValidationError('Maximum 250 variants per product.');
     if (status === 'active' && !rows.length)
         throw new ValidationError('Published products require at least one variant.');
     const skuSet = new Set(), combinations = new Set();
