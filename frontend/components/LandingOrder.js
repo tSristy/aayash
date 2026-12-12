@@ -8,7 +8,7 @@ import { track, fbCookies } from './Pixel';
 import { GiftIcon } from './ui/Icons';
 import { money } from '@/lib/format';
 
-const input = `${inputCls} !border-line !bg-white focus:!border-brown`;
+const input = `${inputCls} !border-line !bg-canvas focus:!border-brown`;
 const token = () => { const b = new Uint8Array(32); window.crypto.getRandomValues(b); return Array.from(b, (v) => v.toString(16).padStart(2, '0')).join(''); };
 const AD_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid'];
 
@@ -84,7 +84,7 @@ export default function LandingOrder({ page }) {
   );
   const step = (id, d) => setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(page.products.find((p) => p.variant_id === id)?.stock || 99, q[id] + d)) }));
   return (
-    <form onSubmit={submit} className="grid min-w-0 grid-cols-1 gap-4 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-8">
+    <form onSubmit={submit} className="grid min-w-0 grid-cols-1 gap-4 rounded-2xl border border-line bg-canvas p-5 shadow-sm sm:p-8">
       <div>
         <h2 className="text-xl font-bold text-brown sm:text-2xl">Place your order</h2>
         <p className="mt-1 text-sm text-muted">Cash on delivery. Pay when it arrives.</p>

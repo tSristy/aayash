@@ -45,6 +45,12 @@ export default function ProductWizard({ id }) {
   const [error, setError] = useState('');
   const [slugTouched, setSlugTouched] = useState(editing);
   const [optionDirty, setOptionDirty] = useState(false);
+  const [optionSets, setOptionSets] = useState([]);
+  useEffect(() => {
+    let live = true;
+    catalogRequest('/option-sets').then(r => { if (live) setOptionSets((r.items || []).filter(x => x.is_active)); }).catch(() => {});
+    return () => { live = false; };
+  }, []);
 
   function change(key, value) {
     setProduct(previous => ({ ...previous, [key]: value }));
@@ -372,6 +378,7 @@ export default function ProductWizard({ id }) {
         return (
           <ProductVariantsStep
             options={product.options}
+            optionSets={optionSets}
             variants={product.variants}
             optionDirty={optionDirty}
             onAddOption={addOption}

@@ -62,6 +62,7 @@ router.post('/suppliers/:id/pay', P('purchases.manage'), W, pur.paySupplier);
 router.get('/purchases', P('purchases.manage'), pur.listPurchases);
 router.get('/purchases/:id', P('purchases.manage'), pur.getPurchase);
 router.post('/purchases', P('purchases.manage'), W, pur.createPurchase);
+router.put('/purchases/:id', P('purchases.manage'), W, pur.updatePurchase);
 router.post('/purchases/:id/cancel', P('purchases.manage'), W, pur.cancelPurchase);
 
 // ---- accounts

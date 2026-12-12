@@ -1,0 +1,13 @@
+'use strict';
+const express = require('express');
+const c = require('../../../controllers/catalog/OptionSetController');
+const { requireCatalogWriteOrigin } = require('../../../middleware/catalog-origin');
+const router = express.Router();
+router.get('/', c.list);
+router.post('/', requireCatalogWriteOrigin, c.create);
+router.patch('/values/:valueId', requireCatalogWriteOrigin, c.updateValue);
+router.delete('/values/:valueId', requireCatalogWriteOrigin, c.removeValue);
+router.patch('/:id', requireCatalogWriteOrigin, c.update);
+router.delete('/:id', requireCatalogWriteOrigin, c.remove);
+router.post('/:id/values', requireCatalogWriteOrigin, c.addValues);
+module.exports = router;

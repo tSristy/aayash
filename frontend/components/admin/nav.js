@@ -84,6 +84,7 @@ export const NAV = [
     id: 'website', label: 'Website', icon: 'globe', perm: ['website.manage'], children: [
       { href: '/admin/website/theme', label: 'Theme & footer' },
       { href: '/admin/website/sliders', label: 'Sliders' },
+      { href: '/admin/website/home-sections', label: 'Home sections' },
       { href: '/admin/website/banners', label: 'Banners' },
       { href: '/admin/website/pages', label: 'Pages' },
       { href: '/admin/website/menus', label: 'Menus' },

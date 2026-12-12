@@ -3,6 +3,8 @@ import ProductCard from '@/components/ProductCard';
 import DealCard from '@/components/DealCard';
 import BrandRow from '@/components/BrandRow';
 import CategoryRow from '@/components/CategoryRow';
+import CategoryCarousels from '@/components/CategoryCarousels';
+import HomeSections from '@/components/HomeSections';
 import TrustStrip from '@/components/TrustStrip';
 import Newsletter from '@/components/Newsletter';
 import HomeSlider from '@/components/HomeSlider';
@@ -15,13 +17,14 @@ import { safe } from '@/lib/api';
 import { getSite } from '@/lib/site';
 
 export default async function Home() {
-  const [site, categories, trending, fresh, deals, brands] = await Promise.all([
+  const [site, categories, trending, fresh, deals, brands, homeSections] = await Promise.all([
     getSite(),
     safe('/api/categories', []),
     safe('/api/products?sort=popular&limit=8', []),
     safe('/api/products?sort=newest&limit=8', []),
     safe('/api/products?combo=1&limit=4', []),
     safe('/api/brands', []),
+    safe('/api/home-sections', { items: [] }),
   ]);
   const st = site.settings;
   // Category icons come from the database tree; empty categories are hidden.
@@ -54,6 +57,9 @@ export default async function Home() {
 
       <TrustStrip settings={st} />
 
+      <BrandRow brands={brands} />
+      {homeSections.items?.length ? <HomeSections sections={homeSections.items} /> : <CategoryCarousels categories={categories} />}
+
       {deals.length > 0 && (
         <Section>
           <SectionHead title="Hot deals" sub="Buy the combo and get free gifts" href="/deals" />
@@ -68,7 +74,6 @@ export default async function Home() {
         </Section>
       )}
 
-      <BrandRow brands={brands} />
       <Banners items={site.banners.home_bottom} />
 
       <Section>

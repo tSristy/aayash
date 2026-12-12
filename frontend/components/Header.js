@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useCart } from './CartContext';
 import { useWishlist } from './WishlistContext';
@@ -13,7 +13,6 @@ const iconLink = 'relative flex flex-col items-center gap-0.5 text-ink hover:tex
 
 export default function Header({ categories = [] }) {
   const router = useRouter();
-  const path = usePathname();
   const { count } = useCart();
   const wish = useWishlist();
   const [q, setQ] = useState('');
@@ -22,14 +21,14 @@ export default function Header({ categories = [] }) {
   const logo = s.logo_url || '/logo.png';
   const free = Number(s.free_delivery_min_order) > 0 ? `Free delivery on orders over ${money(s.free_delivery_min_order)}` : 'Fresh food delivered to your door';
 
-  // Category row: database categories first, then Brands and Hot Deals, then anything extra added in Admin → Menus.
-  const parentIds = new Set(categories.map((c) => Number(c.parent_id)).filter(Boolean));
-  const top = categories.filter((c) => Number(c.product_count) > 0 && (!parentIds.has(Number(c.id)) || Number(c.own_product_count) > 0)).slice(0, 7);
-  const links = [
-    ...top.map((c) => ({ href: `/products?category=${c.slug}`, label: c.name })),
-    { href: '/brands', label: 'Brands' },
-    { href: '/deals', label: 'Hot Deals', hot: true },
-  ];
+  // Menu: Hot Deals, then the catalogue (top-level categories with their sub-categories as a dropdown), then Brands,
+  // then anything extra added in Admin → Website → Menus. Empty categories are hidden.
+  const live = categories.filter((c) => Number(c.product_count) > 0);
+  const tops = live.filter((c) => !c.parent_id).slice(0, 10).map((c) => ({
+    href: `/products?category=${c.slug}`, label: c.name,
+    children: live.filter((k) => Number(k.parent_id) === Number(c.id)).map((k) => ({ href: `/products?category=${k.slug}`, label: k.name })),
+  }));
+  const links = [{ href: '/deals', label: 'Hot Deals', hot: true }, ...tops, { href: '/brands', label: 'Brands' }];
   const seen = new Set(links.map((l) => l.href).concat(['/', '/products', '/products?deal=1', '/orders/tracking', '/contact']));
   for (const m of site.menus.header) { if (!seen.has(m.url)) { seen.add(m.url); links.push({ href: m.url, label: m.label, hot: /deal/i.test(m.url) }); } }
 
@@ -39,13 +38,13 @@ export default function Header({ categories = [] }) {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-white">
-      <div className="bg-tint text-xs text-ink">
+    <header className="sticky top-0 z-30 bg-canvas">
+      <div className="bg-topbar text-xs text-topbar-text">
         <Container className="flex items-center justify-between gap-4 py-1.5">
-          <p className="truncate"><span className="font-medium text-brown">{free}</span>{s.delivery_area_text ? <span className="hidden text-muted sm:inline"> · {s.delivery_area_text}</span> : null}</p>
+          <p className="truncate"><span className="font-medium">{free}</span>{s.delivery_area_text ? <span className="hidden opacity-75 sm:inline"> · {s.delivery_area_text}</span> : null}</p>
           <p className="flex shrink-0 items-center gap-4">
-            <Link href="/orders/tracking" className="hover:text-brown hover:underline">Track order</Link>
-            <Link href="/contact" className="hover:text-brown hover:underline">Help</Link>
+            <Link href="/orders/tracking" className="hover:underline">Track order</Link>
+            <Link href="/contact" className="hover:underline">Help</Link>
           </p>
         </Container>
       </div>
@@ -54,10 +53,10 @@ export default function Header({ categories = [] }) {
           <Link href="/" aria-label="Aayash E-Mart home" className="shrink-0">
             <img src={logo} alt={s.site_name || 'Aayash E-Mart'} className="block h-11 w-auto sm:h-[50px]" />
           </Link>
-          <form onSubmit={search} role="search" className="order-3 flex basis-full overflow-hidden rounded-lg border border-line bg-white focus-within:border-brown md:order-none md:basis-auto md:flex-1">
+          <form onSubmit={search} role="search" className="order-3 flex basis-full overflow-hidden rounded-lg border border-line bg-canvas focus-within:border-brown md:order-none md:basis-auto md:flex-1">
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search rice, fish, milk…" aria-label="Search products"
               className="min-w-0 flex-1 bg-transparent px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:outline-none" />
-            <button type="submit" aria-label="Search" className="flex items-center gap-2 bg-brown px-5 text-sm font-semibold text-white transition-colors hover:bg-ink">
+            <button type="submit" aria-label="Search" className="flex items-center gap-2 bg-search px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90">
               <SearchIcon size={18} /><span className="hidden sm:inline">Search</span>
             </button>
           </form>
@@ -69,20 +68,27 @@ export default function Header({ categories = [] }) {
             </Link>
             <Link href="/cart" className={iconLink} aria-label={`Cart, ${count} items`}>
               <CartIcon size={22} />Cart
-              {count > 0 && <span className="absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-ink">{count}</span>}
+              {count > 0 && <span className="absolute -right-2 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-onprimary">{count}</span>}
             </Link>
           </nav>
         </Container>
       </div>
-      <div className="border-b border-line bg-white">
+      <div className="bg-menu text-menu-text">
         <Container>
-          <nav className="-mx-1 flex gap-1 overflow-x-auto py-1 text-sm font-medium [scrollbar-width:none]" aria-label="Categories">
-            <Link href="/products" className={`whitespace-nowrap rounded-md px-3 py-2 hover:bg-tint ${path === '/products' ? 'text-brown' : 'text-ink'}`}>All products</Link>
+          <nav className="-mx-1 flex overflow-x-auto text-sm font-medium [scrollbar-width:none] md:flex-wrap md:overflow-visible" aria-label="Categories">
             {links.map((l) => (
-              <Link key={l.href + l.label} href={l.href} className="relative flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2 text-ink hover:bg-tint">
-                {l.label}
-                {l.hot && <span className="rounded bg-accent px-1.5 py-px text-[10px] font-bold uppercase leading-4 text-ink">Hot</span>}
-              </Link>
+              <div key={l.href + l.label} className="group relative">
+                <Link href={l.href} className="flex items-center gap-1.5 whitespace-nowrap px-3.5 py-3 transition-colors hover:text-menu-hover group-focus-within:text-menu-hover">
+                  {l.label}
+                  {l.hot && <span className="rounded bg-accent px-1.5 py-px text-[10px] font-bold uppercase leading-4 text-onaccent">Hot</span>}
+                  {l.children?.length > 0 && <svg width="12" height="12" viewBox="0 0 24 24" className="hidden md:block" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>}
+                </Link>
+                {l.children?.length > 0 && (
+                  <div className="invisible absolute left-0 top-full z-40 hidden min-w-[220px] border border-line bg-canvas py-2 text-ink opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 md:block">
+                    {l.children.map((k) => <Link key={k.href} href={k.href} className="block px-5 py-2 text-[15px] text-ink/80 hover:bg-tint hover:text-brown">{k.label}</Link>)}
+                  </div>
+                )}
+              </div>
             ))}
           </nav>
         </Container>

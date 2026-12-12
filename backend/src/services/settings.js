@@ -13,6 +13,7 @@ const SETTINGS = {
   free_delivery_min_order: { group: 'delivery', public: true }, delivery_area_text: { group: 'delivery', public: true },
   theme_primary: { group: 'theme', public: true }, theme_accent: { group: 'theme', public: true },
   theme_footer_bg: { group: 'theme', public: true }, font_family: { group: 'theme', public: true },
+  theme_bg: { group: 'theme', public: true }, theme_tint: { group: 'theme', public: true }, theme_line: { group: 'theme', public: true }, theme_heading: { group: 'theme', public: true }, theme_text: { group: 'theme', public: true }, theme_muted: { group: 'theme', public: true }, theme_primary_text: { group: 'theme', public: true }, theme_accent_text: { group: 'theme', public: true }, theme_search_bg: { group: 'theme', public: true }, theme_topbar_bg: { group: 'theme', public: true }, theme_topbar_text: { group: 'theme', public: true }, theme_menu_bg: { group: 'theme', public: true }, theme_menu_text: { group: 'theme', public: true }, theme_menu_hover: { group: 'theme', public: true }, theme_footer_text: { group: 'theme', public: true },
   hero_title: { group: 'home', public: true }, hero_text: { group: 'home', public: true },
   footer_about: { group: 'footer', public: true }, footer_copyright: { group: 'footer', public: true },
   social_facebook: { group: 'footer', public: true }, social_instagram: { group: 'footer', public: true },
@@ -52,7 +53,7 @@ async function publicSettings() {
 function validate(key, value) {
   const v = value === null || value === undefined ? '' : String(value).trim();
   if (v.length > 2000) return { error: `${key} is too long.` };
-  if (['theme_primary', 'theme_accent', 'theme_footer_bg'].includes(key) && v && !HEX.test(v)) return { error: 'Colours must look like #FF9933.' };
+  if (key.startsWith('theme_') && v && !HEX.test(v)) return { error: 'Colours must look like #FF9933.' };
   if (key === 'font_family' && v && !FONTS.includes(v)) return { error: 'Choose a font from the list.' };
   if (/_enabled$/.test(key)) return { value: v === '1' || v === 'true' ? '1' : '0' };
   if (['free_delivery_min_order', 'low_stock_default', 'default_sales_account_id'].includes(key) && v && !/^\d+(\.\d+)?$/.test(v)) return { error: `${key} must be a number.` };

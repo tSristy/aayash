@@ -117,10 +117,19 @@ const listPurchases = route(async (req, res) => {
 
 const getPurchase = route(async (req, res) => {
   const id = intParam(req.params.id);
-  const [[purchase]] = await pool.query('SELECT p.*, s.name AS supplier FROM purchases p JOIN suppliers s ON s.id = p.supplier_id WHERE p.id = ?', [id]);
+  const [[purchase]] = await pool.query("SELECT p.*, DATE_FORMAT(p.purchase_date, '%Y-%m-%d') AS purchase_date, s.name AS supplier FROM purchases p JOIN suppliers s ON s.id = p.supplier_id WHERE p.id = ?", [id]);
   if (!purchase) throw new HttpError(404, 'Purchase not found.');
-  const [items] = await pool.query('SELECT i.*, v.sku, v.label FROM purchase_items i JOIN product_variants v ON v.id = i.variant_id WHERE i.purchase_id = ? ORDER BY i.id', [id]);
-  res.json({ ...purchase, subtotal: Number(purchase.subtotal), discount: Number(purchase.discount), total: Number(purchase.total), paid: Number(purchase.paid), items: items.map((i) => ({ ...i, unit_cost: Number(i.unit_cost), line_total: Number(i.line_total) })) });
+  const [items] = await pool.query('SELECT i.*, v.sku, v.label, v.stock, v.cost_price FROM purchase_items i JOIN product_variants v ON v.id = i.variant_id WHERE i.purchase_id = ? ORDER BY i.id', [id]);
+  const [lastMoves] = await pool.query(`
+    SELECT i.variant_id, sm.ref_type, sm.ref_id
+    FROM purchase_items i
+    LEFT JOIN stock_movements sm ON sm.id = (
+      SELECT MAX(m.id) FROM stock_movements m WHERE m.variant_id = i.variant_id
+    )
+    WHERE i.purchase_id = ?`, [id]);
+  const safeLast = new Set(lastMoves.filter((m) => ['purchase', 'purchase_edit'].includes(m.ref_type) && Number(m.ref_id) === id).map((m) => Number(m.variant_id)));
+  const inventoryEditable = purchase.status === 'received' && items.every((i) => safeLast.has(Number(i.variant_id)));
+  res.json({ ...purchase, revision: Number(purchase.revision), inventory_editable: inventoryEditable, subtotal: Number(purchase.subtotal), discount: Number(purchase.discount), total: Number(purchase.total), paid: Number(purchase.paid), items: items.map((i) => ({ ...i, unit_cost: Number(i.unit_cost), line_total: Number(i.line_total), stock: Number(i.stock), cost_price: Number(i.cost_price) })) });
 });
 
 const createPurchase = route(async (req, res) => {
@@ -177,6 +186,155 @@ const createPurchase = route(async (req, res) => {
   res.status(201).json({ id });
 });
 
+
+/**
+ * Edit an existing receipt without corrupting stock or the cash ledger.
+ * Money already paid is immutable here: supplier payments use a separate
+ * audited endpoint. The caller must submit the revision it originally read.
+ *
+ * Stock/price corrections are permitted only when no later movement has
+ * happened on an affected original SKU. They write compensating ledger rows
+ * (rather than deleting history) and recompute the weighted-average cost.
+ */
+const updatePurchase = route(async (req, res) => {
+  const id = intParam(req.params.id);
+  const body = req.body || {};
+  const revision = intParam(body.revision, 'Purchase version');
+  const supplierId = intParam(body.supplierId, 'Supplier');
+  const date = dateOnly(body.date, 'Date', { required: true });
+  const discount = money(body.discount ?? 0, 'Discount');
+  const note = text(body.note, 'Note', { max: 500 });
+  const submitted = body.items;
+  if (!Array.isArray(submitted) || submitted.length < 1 || submitted.length > 100) {
+    throw new HttpError(400, 'Add 1–100 products.');
+  }
+
+  await withTx(async (conn) => {
+    // Supplier payments take the supplier lock before purchase locks.
+    // Follow the same order here to avoid deadlocks with payments.
+    const [[preflight]] = await conn.query('SELECT supplier_id FROM purchases WHERE id = ?', [id]);
+    if (!preflight) throw new HttpError(404, 'Purchase not found.');
+    const suppliers = new Map();
+    const supplierIds = [...new Set([Number(preflight.supplier_id), supplierId])].sort((a, b) => a - b);
+    for (const currentId of supplierIds) {
+      const [[row]] = await conn.query('SELECT id, name, is_active FROM suppliers WHERE id = ? FOR UPDATE', [currentId]);
+      if (row) suppliers.set(currentId, row);
+    }
+    const [[purchase]] = await conn.query("SELECT *, DATE_FORMAT(purchase_date, '%Y-%m-%d') AS purchase_date FROM purchases WHERE id = ? FOR UPDATE", [id]);
+    if (!purchase) throw new HttpError(404, 'Purchase not found.');
+    if (Number(purchase.supplier_id) !== Number(preflight.supplier_id)) {
+      throw new HttpError(409, 'Supplier changed during editing. Reload this purchase.');
+    }
+    if (purchase.status !== 'received') throw new HttpError(409, 'Cancelled purchases are read-only.');
+    if (Number(purchase.revision) !== revision) throw new HttpError(409, 'This purchase was updated elsewhere. Reload and try again.');
+    if (body.paid !== undefined && Math.abs(Number(body.paid) - Number(purchase.paid)) > 0.001) {
+      throw new HttpError(400, 'Recorded payments cannot be edited here. Use supplier payments.');
+    }
+    if (Number(purchase.paid) > 0 && (supplierId !== Number(purchase.supplier_id) || date !== String(purchase.purchase_date).slice(0, 10))) {
+      throw new HttpError(409, 'Supplier or date cannot change after payment.');
+    }
+
+    const supplier = suppliers.get(supplierId);
+    if (!supplier || (!supplier.is_active && supplierId !== Number(purchase.supplier_id))) {
+      throw new HttpError(400, 'Choose an active supplier.');
+    }
+    const [oldRows] = await conn.query('SELECT * FROM purchase_items WHERE purchase_id = ? ORDER BY variant_id FOR UPDATE', [id]);
+    const oldByVariant = new Map(oldRows.map((r) => [Number(r.variant_id), r]));
+    const incoming = new Map();
+    for (const raw of submitted) {
+      const variantId = intParam(raw.variantId, 'Variant');
+      if (incoming.has(variantId)) throw new HttpError(400, 'A product appears twice. Combine its quantities.');
+      const qty = Number(raw.qty);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 1000000) throw new HttpError(400, 'A quantity is invalid.');
+      const unitCost = money(raw.unitCost, 'Unit cost');
+      incoming.set(variantId, { variantId, qty, unitCost, lineTotal: Math.round(qty * unitCost * 100) / 100 });
+    }
+    const subtotal = Math.round([...incoming.values()].reduce((sum, item) => sum + item.lineTotal, 0) * 100) / 100;
+    if (discount > subtotal) throw new HttpError(400, 'Discount cannot exceed the subtotal.');
+    const total = Math.round((subtotal - discount) * 100) / 100;
+    if (Number(purchase.paid) > total + 0.001) throw new HttpError(409, 'New total cannot be below payments already recorded.');
+
+    // Lock every SKU in the same deterministic order before changing any stock.
+    const allIds = [...new Set([...oldByVariant.keys(), ...incoming.keys()])].sort((a, b) => a - b);
+    const variants = new Map();
+    for (const variantId of allIds) {
+      const [[variant]] = await conn.query(`
+        SELECT v.id, v.product_id, v.label, v.stock, v.cost_price, p.name, p.is_combo
+        FROM product_variants v JOIN products p ON p.id = v.product_id
+        WHERE v.id = ? FOR UPDATE`, [variantId]);
+      if (!variant) throw new HttpError(409, 'A purchased variant no longer exists.');
+      if (variant.is_combo) throw new HttpError(400, 'Combo products cannot be purchased.');
+      variants.set(variantId, variant);
+    }
+
+    const changedIds = allIds.filter((variantId) => {
+      const oldRow = oldByVariant.get(variantId);
+      const newRow = incoming.get(variantId);
+      return !oldRow || !newRow || Number(oldRow.qty) !== newRow.qty || Math.abs(Number(oldRow.unit_cost) - newRow.unitCost) > 0.001;
+    });
+    for (const variantId of changedIds) {
+      if (!oldByVariant.has(variantId)) continue;
+      const [[latest]] = await conn.query(`
+        SELECT ref_type, ref_id FROM stock_movements WHERE variant_id = ? ORDER BY id DESC LIMIT 1`, [variantId]);
+      if (!latest || !['purchase', 'purchase_edit'].includes(latest.ref_type) || Number(latest.ref_id) !== id) {
+        throw new HttpError(409, 'Some stock has moved since this purchase was received. You can still edit the note or discount, but item/quantity/cost changes require an inventory adjustment.');
+      }
+    }
+    for (const variantId of changedIds) {
+      const previous = oldByVariant.get(variantId);
+      const next = incoming.get(variantId);
+      const variant = variants.get(variantId);
+      const oldQty = Number(previous?.qty || 0);
+      const newQty = Number(next?.qty || 0);
+      const existingStock = Number(variant.stock);
+      const baseStock = existingStock - oldQty;
+      if (baseStock < 0) throw new HttpError(409, 'Stock from this purchase is no longer available for correction.');
+      const baseValue = Math.max(0, existingStock * Number(variant.cost_price) - oldQty * Number(previous?.unit_cost || 0));
+      const nextStock = baseStock + newQty;
+      const nextCost = nextStock > 0
+        ? Math.round(((baseValue + newQty * Number(next?.unitCost || 0)) / nextStock) * 100) / 100
+        : 0;
+      const delta = newQty - oldQty;
+      await moveSimple(conn, {
+        variantId,
+        change: delta,
+        type: delta > 0 ? 'purchase' : 'adjustment',
+        refType: 'purchase_edit',
+        refId: id,
+        adminId: req.adminUser.id,
+        unitCost: next ? next.unitCost : (previous ? Number(previous.unit_cost) : null),
+        note: `Correction to ${purchase.ref_no}`,
+      });
+      await conn.query('UPDATE product_variants SET cost_price = ? WHERE id = ?', [nextCost, variantId]);
+    }
+
+    for (const oldRow of oldRows) {
+      if (!incoming.has(Number(oldRow.variant_id))) {
+        await conn.query('DELETE FROM purchase_items WHERE id = ?', [oldRow.id]);
+      }
+    }
+    for (const item of incoming.values()) {
+      const variant = variants.get(item.variantId);
+      const label = `${variant.name} (${variant.label})`;
+      const oldRow = oldByVariant.get(item.variantId);
+      if (oldRow) {
+        await conn.query('UPDATE purchase_items SET name=?, qty=?, unit_cost=?, line_total=? WHERE id=?',
+          [label, item.qty, item.unitCost, item.lineTotal, oldRow.id]);
+      } else {
+        await conn.query('INSERT INTO purchase_items (purchase_id, variant_id, product_id, name, qty, unit_cost, line_total) VALUES (?,?,?,?,?,?,?)',
+          [id, item.variantId, variant.product_id, label, item.qty, item.unitCost, item.lineTotal]);
+      }
+    }
+    if (changedIds.length) await syncCombos(conn, changedIds);
+    await conn.query(`
+      UPDATE purchases SET supplier_id=?, purchase_date=?, subtotal=?, discount=?, total=?, note=?, revision=revision+1
+      WHERE id=?`, [supplierId, date, subtotal, discount, total, note, id]);
+  });
+
+  await audit(req.adminUser.id, 'update', 'purchase', id);
+  res.json({ ok: true, revision: revision + 1 });
+});
+
 const cancelPurchase = route(async (req, res) => {
   const id = intParam(req.params.id);
   await withTx(async (conn) => {
@@ -197,4 +355,4 @@ const cancelPurchase = route(async (req, res) => {
   res.json({ ok: true });
 });
 
-module.exports = { listSuppliers, getSupplier, createSupplier, updateSupplier, deleteSupplier, paySupplier, listPurchases, getPurchase, createPurchase, cancelPurchase };
+module.exports = { listSuppliers, getSupplier, createSupplier, updateSupplier, deleteSupplier, paySupplier, listPurchases, getPurchase, createPurchase, updatePurchase, cancelPurchase };

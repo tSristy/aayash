@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getSession, logout } from '@/lib/auth';
+import { logout } from '@/lib/auth';
 import { api } from '@/lib/admin-api';
 import useLogo from '@/lib/useLogo';
 import { AdminCtx } from './AdminContext';
@@ -120,19 +120,16 @@ function Row({ href, icon, label, active, onClick }) {
   );
 }
 
-export default function AdminShell({ children }) {
+export default function AdminShell({ children, initialSession }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState(initialSession);
   const [open, setOpen] = useState(false);
   const [attention, setAttention] = useState(null);
   const logo = useLogo();
 
-  useEffect(() => {
-    let active = true;
-    getSession().then((s) => { if (!active) return; if (s) setSession(s); else router.replace('/login'); }).catch(() => { if (active) router.replace('/login'); });
-    return () => { active = false; };
-  }, [router]);
+  // The server layout already verified this session. Rechecking immediately
+  // in the browser can create a transient 401 redirect on first sign-in.
   useEffect(() => setOpen(false), [pathname]);
 
   const permissions = session?.permissions;

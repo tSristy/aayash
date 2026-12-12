@@ -9,7 +9,7 @@ import { API } from '@/lib/api';
 import { money } from '@/lib/format';
 import CopyIconButton from '@/components/ui/CopyIconButton';
 
-const sharpInput = `${inputCls}  !border-line !bg-white focus:!border-brown`;
+const sharpInput = `${inputCls}  !border-line !bg-canvas focus:!border-brown`;
 
 const STEPS = [
   { key: 'placed', label: 'Order Placed' },
@@ -115,14 +115,14 @@ export default function OrderTrackingPage() {
           />
         </Field>
         {error && (
-          <p role="alert" className="border border-primary/40 bg-white px-4 py-3 text-sm text-ink">
+          <p role="alert" className="border border-primary/40 bg-canvas px-4 py-3 text-sm text-ink">
             {error}
           </p>
         )}
         <Button
           size="lg"
           disabled={busy}
-          className=" !border-none !bg-primary !px-8 !py-3.5 !text-xs !font-semibold !! !text-ink"
+          className=" !border-none !bg-primary !px-8 !py-3.5 !text-xs !font-semibold !! !text-onprimary"
         >
           {busy ? 'Searching…' : 'Track order →'}
         </Button>
@@ -133,7 +133,7 @@ export default function OrderTrackingPage() {
       )}
 
       {order && (
-        <div className="mt-8 grid max-w-[820px] gap-5 border border-line bg-white p-6 sm:p-8">
+        <div className="mt-8 grid max-w-[820px] gap-5 border border-line bg-canvas p-6 sm:p-8">
           <div className="flex items-center justify-between border-b border-line pb-4">
             <div>
               <p className="text-xs text-muted">Order number</p>

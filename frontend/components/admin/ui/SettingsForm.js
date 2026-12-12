@@ -11,7 +11,7 @@ const isOn = (v) => v === '1' || v === 1 || v === true || v === 'true';
  * sections: [{ title, description, fields: [{ key, label, type, options, help, placeholder, span }] }]
  * Reads /ops/settings and saves only these keys to `save` (e.g. /ops/settings/website).
  */
-export default function SettingsForm({ sections, save, submitLabel = 'Save changes', extra, onSaved }) {
+export default function SettingsForm({ sections, save, submitLabel = 'Save changes', extra, onSaved, preview, resetKeys, resetLabel = 'Reset to defaults' }) {
   const { data, loading, error, reload } = useFetch('/ops/settings');
   const toast = useToast();
   const [values, setValues] = useState({});
@@ -47,8 +47,8 @@ export default function SettingsForm({ sections, save, submitLabel = 'Save chang
     if (f.type === 'color') return (
       <div key={f.key} className={`grid gap-1.5 ${wrap}`}>
         <span className="text-sm font-medium text-taupe-700">{f.label}</span>
-        <div className="flex items-center gap-2"><input type="color" aria-label={f.label} value={/^#[0-9a-f]{6}$/i.test(v) ? v : '#FF9933'} onChange={(e) => set(f.key, e.target.value.toUpperCase())} className="h-11 w-14 cursor-pointer rounded-xl border border-taupe-200 bg-white p-1" />
-          <input aria-label={`${f.label} hex`} value={v} onChange={(e) => set(f.key, e.target.value)} placeholder="#FF9933" className="w-32 rounded-xl border border-taupe-200 px-3 py-2.5 font-mono text-sm focus:border-primary focus:outline-none" /></div>
+        <div className="flex items-center gap-2"><input type="color" aria-label={f.label} value={/^#[0-9a-f]{6}$/i.test(v) ? v : (f.def || '#FF9933')} onChange={(e) => set(f.key, e.target.value.toUpperCase())} className="h-11 w-14 cursor-pointer rounded-xl border border-taupe-200 bg-white p-1" />
+          <input aria-label={`${f.label} hex`} value={v} onChange={(e) => set(f.key, e.target.value)} placeholder={f.def || '#FF9933'} className="w-32 rounded-xl border border-taupe-200 px-3 py-2.5 font-mono text-sm focus:border-primary focus:outline-none" /></div>
         {f.help && <p className="text-xs text-taupe-600">{f.help}</p>}
       </div>
     );
@@ -58,6 +58,8 @@ export default function SettingsForm({ sections, save, submitLabel = 'Save chang
   return (
     <form onSubmit={submit} className="grid gap-5">
       {err && <Alert>{err}</Alert>}
+      {preview && <div className="sticky top-14 z-10">{preview(values)}</div>}
+      {resetKeys && <div className="flex justify-end"><button type="button" onClick={() => setValues((s) => ({ ...s, ...Object.fromEntries(resetKeys.map((k) => [k, ''])) }))} className="text-sm font-medium text-taupe-700 underline hover:text-taupe-900">{resetLabel} (then press Save)</button></div>}
       {sections.map((s) => (
         <Card key={s.title}>
           <h2 className="text-base font-bold">{s.title}</h2>

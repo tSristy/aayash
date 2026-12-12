@@ -105,7 +105,7 @@ export default function CityCombobox({ cities = [], value, onChange, disabled = 
             setOpen(true);
           }}
           onKeyDown={onKeyDown}
-          className={`${inputCls}  !border-line !bg-white pr-10 focus:!border-brown`}
+          className={`${inputCls}  !border-line !bg-canvas pr-10 focus:!border-brown`}
         />
         <button
           type="button"
@@ -135,7 +135,7 @@ export default function CityCombobox({ cities = [], value, onChange, disabled = 
           id={`${id}-list`}
           role="listbox"
           aria-label="Cities and districts"
-          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[360px] overflow-y-auto overscroll-contain border border-line bg-white py-1 shadow-xl"
+          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-[360px] overflow-y-auto overscroll-contain border border-line bg-canvas py-1 shadow-xl"
         >
           {filtered.length ? filtered.map((city, index) => (
             <button

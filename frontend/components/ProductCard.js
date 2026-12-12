@@ -21,7 +21,7 @@ export default function ProductCard({ p }) {
   };
 
   return (
-    <article className="group flex flex-col rounded-xl border border-line bg-white p-2.5 transition-colors hover:border-ink/40 sm:p-3">
+    <article className="group flex flex-col rounded-xl border border-line bg-canvas p-2.5 transition-colors hover:border-ink/40 sm:p-3">
       <div className="relative">
         <Link href={`/products/${p.slug}`} className="block aspect-square overflow-hidden rounded-lg bg-tint" aria-label={p.name}>
           <CatalogImage src={p.image_url} alt={p.name} className="h-full w-full transition-transform duration-300 group-hover:scale-105" imageClassName="object-cover" />
@@ -43,7 +43,7 @@ export default function ProductCard({ p }) {
           {p.compare_at_price && <s className="ml-1.5 text-xs font-normal text-muted">{money(p.compare_at_price)}</s>}
         </p>
         <button type="button" onClick={onAdd} disabled={soldOut} aria-label={soldOut ? 'Sold out' : `Add ${p.name} to cart`}
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${done ? 'border-brown bg-brown text-white' : 'border-primary bg-primary text-ink hover:bg-primary-hover'}`}>
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${done ? 'border-brown bg-brown text-white' : 'border-primary bg-primary text-onprimary hover:bg-primary-hover'}`}>
           {done ? <CheckIcon size={18} /> : <PlusIcon size={18} />}
         </button>
       </div>

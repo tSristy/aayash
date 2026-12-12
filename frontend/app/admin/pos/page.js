@@ -4,20 +4,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, post, useFetch, useDebounced } from '@/lib/admin-api';
 import { taka, fmtDateTime } from '@/lib/format';
 import { Alert, Btn, Card, IconBtn, Input, Modal, Select, useToast, I } from '@/components/admin/ui/kit';
+import PosReceiptBody from '@/components/admin/printing/PosReceiptBody';
 
 function Receipt({ sale, cart, onClose, shop }) {
   return (
     <Modal title="Sale complete" onClose={onClose} width="max-w-sm" footer={<><Btn variant="outline" onClick={onClose}>New sale</Btn><Btn icon="print" onClick={() => window.print()}>Print receipt</Btn></>}>
-      <div id="print-area" className="mx-auto w-full max-w-[300px] font-mono text-xs text-black">
-        <p className="text-center text-sm font-bold">{shop || 'Aayash E-Mart'}</p>
-        <p className="text-center">Receipt {sale.order_no}</p><p className="mb-2 text-center">{fmtDateTime(new Date())}</p>
-        <hr className="my-1 border-dashed border-black" />
-        {cart.map((i) => <div key={i.id} className="flex justify-between gap-2"><span>{i.name} {i.label} ×{i.qty}</span><span>{taka(i.price * i.qty)}</span></div>)}
-        <hr className="my-1 border-dashed border-black" />
-        <div className="flex justify-between font-bold"><span>TOTAL</span><span>{taka(sale.total)}</span></div>
-        <div className="flex justify-between"><span>Paid</span><span>{taka(sale.paid)}</span></div>
-        {sale.change > 0 && <div className="flex justify-between"><span>Change</span><span>{taka(sale.change)}</span></div>}
-        <p className="mt-3 text-center">Thank you!</p>
+      <div id="print-area">
+        <PosReceiptBody
+          orderNo={sale.order_no}
+          createdAt={new Date()}
+          items={cart}
+          shop={shop || 'Aayash E-Mart'}
+          total={sale.total}
+          paid={sale.paid}
+          change={sale.change}
+        />
       </div>
     </Modal>
   );

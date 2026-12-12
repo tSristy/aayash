@@ -54,6 +54,19 @@ router.use('/banners', crudRouter({
 }));
 router.get('/banner-placements', (_req, res) => res.json({ items: PLACEMENTS }));
 
+router.use('/home-sections', crudRouter({
+  table: 'home_sections', entity: 'home_section', searchColumns: ['title'], orderBy: 't.sort_order, t.id',
+  fields: [
+    { name: 'title', required: true, max: 120 }, { name: 'subtitle', max: 200 },
+    { name: 'source', type: 'enum', values: ['category', 'brand', 'newest', 'best', 'discount', 'combo', 'featured', 'manual'], required: true, label: 'Products from' },
+    { name: 'source_value', max: 140 }, { name: 'product_ids', type: 'json' },
+    { name: 'limit_n', type: 'int', min: 2, max: 30, default: 8, label: 'How many products' },
+    { name: 'layout', type: 'enum', values: ['carousel', 'grid'], default: 'carousel' },
+    { name: 'banner_url', max: 500 }, { name: 'link_url', max: 300 },
+    { name: 'sort_order', type: 'int', default: 0 }, { name: 'is_active', type: 'bool', default: 1 },
+  ],
+}));
+
 router.use('/menu-links', crudRouter({
   table: 'menu_links', entity: 'menu_link', searchColumns: ['label', 'url'], orderBy: 't.location, t.group_name, t.sort_order, t.id', filters: { location: 'location' },
   fields: [

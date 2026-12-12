@@ -106,8 +106,8 @@ export function generateVariants(options, previous = [], slug = 'product') {
       ])
     );
 
-    if (combinations.length > 100) {
-      throw new Error('Maximum 100 variants. Reduce the option values.');
+    if (combinations.length > 250) {
+      throw new Error('Maximum 250 variants. Reduce the option values.');
     }
   }
 

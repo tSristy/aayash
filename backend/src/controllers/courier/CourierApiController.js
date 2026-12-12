@@ -6,6 +6,8 @@ const { HttpError, route, withTx, intParam, audit } = require('../../lib/http');
 const { encrypt, decrypt, mask } = require('../../lib/secrets');
 const { getProviderAdapter, supportedProviders } = require('../../services/courier/provider-adapters');
 const { registerBuiltIns } = require('../../services/courier/adapters');
+const GenericAdapter = require('../../services/courier/adapters/generic');
+const { PRESETS } = require('../../services/courier/presets');
 const { ACTIVE_SHIPMENT_STATUSES } = require('../../services/courier/courier-policy');
 const { COURIER_BOOKABLE } = require('../../services/orders/workflow');
 const { changeStatusTx } = require('../../services/orders/order-service');
@@ -23,19 +25,35 @@ function credentialsOf(provider) {
   try { return JSON.parse(decrypt(provider.api_credentials_enc) || '{}'); } catch { return {}; }
 }
 
+function configOf(provider) {
+  if (!provider.api_config) return null;
+  try { return JSON.parse(provider.api_config); } catch { return null; }
+}
+
+// A courier with a saved connection recipe uses the generic connector; otherwise its built-in adapter (if any).
+function adapterOrNull(provider) {
+  const cfg = configOf(provider);
+  if (cfg) return new GenericAdapter(cfg);
+  return supportedProviders().includes(provider.code) ? getProviderAdapter(provider.code) : null;
+}
+
 function adapterFor(provider) {
-  if (!supportedProviders().includes(provider.code)) throw new HttpError(409, `${provider.name} has no API integration. Use manual booking.`);
-  return getProviderAdapter(provider.code);
+  const adapter = adapterOrNull(provider);
+  if (!adapter) throw new HttpError(409, `${provider.name} has no API connection yet. Set one up under Courier API connections, or book manually.`);
+  return adapter;
 }
 
 function describe(provider) {
-  const supported = supportedProviders().includes(provider.code);
-  const Adapter = supported ? getProviderAdapter(provider.code).constructor : null;
+  const adapter = adapterOrNull(provider);
+  const config = configOf(provider);
   const creds = credentialsOf(provider);
+  const fieldDefs = adapter ? (adapter.constructor.credentialFields || []) : [];
   return {
-    id: provider.id, code: provider.code, name: provider.name, supported, api_enabled: Boolean(provider.api_enabled), mode: provider.api_mode || 'live',
-    fields: (Adapter?.credentialFields || []).map((f) => ({ key: f.key, label: f.label, secret: f.secret, value: f.secret ? mask(creds[f.key]) : (creds[f.key] || ''), set: Boolean(creds[f.key]) })),
+    id: provider.id, code: provider.code, name: provider.name, supported: Boolean(adapter), kind: config ? 'custom' : (adapter ? 'builtin' : 'none'),
+    api_enabled: Boolean(provider.api_enabled), mode: provider.api_mode || 'live', config,
+    fields: fieldDefs.map((f) => ({ key: f.key, label: f.label, secret: f.secret, value: f.secret ? mask(creds[f.key]) : (creds[f.key] || ''), set: Boolean(creds[f.key]) })),
     webhook_path: `/api/courier/webhook/${provider.code}`,
+    presets: Object.entries(PRESETS).map(([key, v]) => ({ key, label: v.label, note: v.note, config: v.config })),
   };
 }
 
@@ -43,6 +61,18 @@ const getApiSettings = route(async (req, res) => res.json(describe(await loadPro
 
 const saveApiSettings = route(async (req, res) => {
   const provider = await loadProvider(intParam(req.params.id));
+  // Optional: save/replace the custom connection recipe (null removes it and goes back to the built-in adapter, if any).
+  if (req.body && Object.hasOwn(req.body, 'config')) {
+    if (req.body.config === null) provider.api_config = null;
+    else {
+      try { provider.api_config = JSON.stringify(GenericAdapter.validateConfig(req.body.config)); } catch (error) { throw new HttpError(400, error.message); }
+    }
+    await pool.query('UPDATE courier_providers SET api_config = ? WHERE id = ?', [provider.api_config, provider.id]);
+  }
+  if (!adapterOrNull(provider) && req.body?.config === null) {
+    await pool.query("UPDATE courier_providers SET api_enabled = 0, integration_mode = 'manual' WHERE id = ?", [provider.id]);
+    return res.json(describe(await loadProvider(provider.id)));
+  }
   const adapter = adapterFor(provider);
   const current = credentialsOf(provider);
   const next = { ...current };
@@ -139,9 +169,9 @@ const FINAL = new Set(['delivered', 'returned', 'cancelled']);
 
 async function applyProviderStatus(shipmentId, providerStatus, source, adminId = null) {
   return withTx(async (conn) => {
-    const [[shipment]] = await conn.query(`SELECT s.*, p.code, o.status AS order_status FROM courier_shipments s JOIN courier_providers p ON p.id = s.provider_id JOIN orders o ON o.id = s.order_id WHERE s.id = ? FOR UPDATE`, [shipmentId]);
+    const [[shipment]] = await conn.query(`SELECT s.*, p.code, p.name, p.api_config, o.status AS order_status FROM courier_shipments s JOIN courier_providers p ON p.id = s.provider_id JOIN orders o ON o.id = s.order_id WHERE s.id = ? FOR UPDATE`, [shipmentId]);
     if (!shipment) throw new HttpError(404, 'Shipment not found.');
-    const adapter = getProviderAdapter(shipment.code);
+    const adapter = adapterFor(shipment);
     const { status: mapped, partial } = adapter.mapStatus(providerStatus);
     await conn.query('UPDATE courier_shipments SET provider_status = ?, last_synced_at = NOW() WHERE id = ?', [String(providerStatus).slice(0, 100), shipmentId]);
     if (mapped === shipment.status || FINAL.has(shipment.status)) return { changed: false, status: shipment.status };
@@ -159,7 +189,7 @@ async function applyProviderStatus(shipmentId, providerStatus, source, adminId =
 
 const syncShipment = route(async (req, res) => {
   const id = intParam(req.params.id);
-  const [[shipment]] = await pool.query('SELECT s.*, p.code, p.api_credentials_enc, p.api_mode FROM courier_shipments s JOIN courier_providers p ON p.id = s.provider_id WHERE s.id = ?', [id]);
+  const [[shipment]] = await pool.query('SELECT s.*, p.code, p.name, p.api_config, p.api_credentials_enc, p.api_mode FROM courier_shipments s JOIN courier_providers p ON p.id = s.provider_id WHERE s.id = ?', [id]);
   if (!shipment) throw new HttpError(404, 'Shipment not found.');
   if (shipment.booking_mode !== 'api') throw new HttpError(409, 'Only API shipments can be synced.');
   const adapter = adapterFor(shipment);
@@ -175,8 +205,8 @@ async function syncActiveShipments(log = () => {}) {
   let changed = 0;
   for (const { id } of rows) {
     try {
-      const [[shipment]] = await pool.query('SELECT s.*, p.code, p.api_credentials_enc, p.api_mode FROM courier_shipments s JOIN courier_providers p ON p.id = s.provider_id WHERE s.id = ?', [id]);
-      const fetched = await getProviderAdapter(shipment.code).fetchStatus(credentialsOf(shipment), shipment.api_mode, shipment);
+      const [[shipment]] = await pool.query('SELECT s.*, p.code, p.name, p.api_config, p.api_credentials_enc, p.api_mode FROM courier_shipments s JOIN courier_providers p ON p.id = s.provider_id WHERE s.id = ?', [id]);
+      const fetched = await adapterFor(shipment).fetchStatus(credentialsOf(shipment), shipment.api_mode, shipment);
       const result = await applyProviderStatus(id, fetched.providerStatus, 'api');
       if (result.changed) changed += 1;
     } catch (error) { log(`courier sync ${id}: ${error.message}`); }
@@ -188,8 +218,9 @@ async function syncActiveShipments(log = () => {}) {
 const webhook = route(async (req, res) => {
   const code = String(req.params.code || '').toLowerCase();
   const [[provider]] = await pool.query('SELECT * FROM courier_providers WHERE code = ? AND api_enabled = 1', [code]);
-  if (!provider || !supportedProviders().includes(code)) return res.status(404).json({ error: 'Not found.' });
-  const parsed = getProviderAdapter(code).parseWebhook(credentialsOf(provider), req.headers, req.body);
+  const hook = provider && adapterOrNull(provider);
+  if (!hook) return res.status(404).json({ error: 'Not found.' });
+  const parsed = hook.parseWebhook(credentialsOf(provider), req.headers, req.body);
   if (parsed.error === 'unauthorized' || parsed.error?.includes('not configured')) return res.status(401).json({ error: 'Unauthorized.' });
   if (parsed.error) return res.json({ ok: true, ignored: true });
   const eventKey = crypto.createHash('sha256').update(parsed.eventKey).digest('hex');

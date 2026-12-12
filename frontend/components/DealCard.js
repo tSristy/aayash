@@ -11,7 +11,7 @@ export default function DealCard({ p }) {
   const gifts = (p.items || []).filter((i) => i.role === 'gift');
   const off = p.compare_at_price ? Math.round((1 - p.price / p.compare_at_price) * 100) : 0;
   return (
-    <article className="group flex flex-col rounded-xl border border-line bg-white p-3">
+    <article className="group flex flex-col rounded-xl border border-line bg-canvas p-3">
       <div className="relative">
         <Link href={`/products/${p.slug}`} className="block aspect-[4/3] overflow-hidden rounded-lg bg-tint" aria-label={p.name}>
           <CatalogImage src={p.image_url} alt={p.name} className="h-full w-full transition-transform duration-300 group-hover:scale-105" imageClassName="object-cover" />
@@ -31,7 +31,7 @@ export default function DealCard({ p }) {
       </Link>
       <div className="mt-3 flex items-center justify-between gap-2">
         <p className="text-lg font-bold text-ink">{money(p.price)}{p.compare_at_price && <s className="ml-1.5 text-xs font-normal text-muted">{money(p.compare_at_price)}</s>}</p>
-        <Link href={`/products/${p.slug}`} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-ink hover:bg-primary-hover">{p.stock < 1 ? 'Sold out' : 'Get the deal'}</Link>
+        <Link href={`/products/${p.slug}`} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-onprimary hover:bg-primary-hover">{p.stock < 1 ? 'Sold out' : 'Get the deal'}</Link>
       </div>
     </article>
   );

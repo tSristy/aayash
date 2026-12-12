@@ -16,13 +16,13 @@ export default function ReviewForm({ slug }) {
     <form onSubmit={submit} className="grid gap-3 border border-line bg-tint p-4">
       <p className="text-sm font-semibold">Write a review</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <input required maxLength={120} placeholder="Your name" value={f.author} onChange={(e) => setF({ ...f, author: e.target.value })} className="border border-line bg-white px-3 py-2 text-sm" />
-        <select aria-label="Rating" value={f.rating} onChange={(e) => setF({ ...f, rating: Number(e.target.value) })} className="border border-line bg-white px-3 py-2 text-sm">{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{'★'.repeat(n)} ({n})</option>)}</select>
+        <input required maxLength={120} placeholder="Your name" value={f.author} onChange={(e) => setF({ ...f, author: e.target.value })} className="border border-line bg-canvas px-3 py-2 text-sm" />
+        <select aria-label="Rating" value={f.rating} onChange={(e) => setF({ ...f, rating: Number(e.target.value) })} className="border border-line bg-canvas px-3 py-2 text-sm">{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{'★'.repeat(n)} ({n})</option>)}</select>
       </div>
-      <textarea rows={3} maxLength={1000} placeholder="What did you think?" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className="border border-line bg-white px-3 py-2 text-sm" />
+      <textarea rows={3} maxLength={1000} placeholder="What did you think?" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} className="border border-line bg-canvas px-3 py-2 text-sm" />
       {st.error && <p role="alert" className="text-sm text-red-700">{st.error}</p>}
       {st.msg && <p role="status" className="text-sm text-success">{st.msg}</p>}
-      <button disabled={st.busy} className="w-fit bg-primary px-5 py-2.5 text-xs font-semibold text-ink hover:bg-primary-hover disabled:opacity-50">{st.busy ? 'Sending…' : 'Submit review'}</button>
+      <button disabled={st.busy} className="w-fit bg-primary px-5 py-2.5 text-xs font-semibold text-onprimary hover:bg-primary-hover disabled:opacity-50">{st.busy ? 'Sending…' : 'Submit review'}</button>
     </form>
   );
 }

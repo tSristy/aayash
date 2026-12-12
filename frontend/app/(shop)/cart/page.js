@@ -16,7 +16,7 @@ import CatalogImage from '@/components/CatalogImage';
 import { useSite } from '@/components/SiteContext';
 import { TruckIcon } from '@/components/ui/Icons';
 
-const sharpInput = `${inputCls} !border-line !bg-white focus:!border-brown`;
+const sharpInput = `${inputCls} !border-line !bg-canvas focus:!border-brown`;
 
 function newTrackingCode() {
   const bytes = new Uint8Array(32);
@@ -169,7 +169,7 @@ export default function CartPage() {
     return (
       <Section className="pt-8">
         <div className="grid max-w-[560px] justify-items-start gap-4 rounded-2xl border border-line bg-tint p-6 sm:p-10">
-          <p className="rounded-md bg-primary px-2.5 py-0.5 text-xs font-bold text-ink">Order received</p>
+          <p className="rounded-md bg-primary px-2.5 py-0.5 text-xs font-bold text-onprimary">Order received</p>
           <PageTitle>
             Order placed
           </PageTitle>
@@ -177,7 +177,7 @@ export default function CartPage() {
             We will call you to confirm delivery. Save your order number
             to track the status any time, even from another browser.
           </p>
-          <div className="w-full rounded-xl border border-line bg-white p-4">
+          <div className="w-full rounded-xl border border-line bg-canvas p-4">
             <p className="text-xs text-muted">
               Your order number
             </p>
@@ -238,14 +238,14 @@ export default function CartPage() {
             <TruckIcon size={18} />
             {toFree > 0 ? <span>Add <b>{money(toFree)}</b> more for <b>free delivery</b></span> : <b>You get free delivery on this order</b>}
           </p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={freeMin} aria-valuenow={Math.min(subtotal, freeMin)} aria-label="Progress to free delivery">
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-valuemin={0} aria-valuemax={freeMin} aria-valuenow={Math.min(subtotal, freeMin)} aria-label="Progress to free delivery">
             <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, (subtotal / freeMin) * 100)}%` }} />
           </div>
         </div>
       )}
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr] lg:gap-8">
-        <div className="rounded-xl border border-line bg-white px-4 sm:px-6">
+        <div className="rounded-xl border border-line bg-canvas px-4 sm:px-6">
           {items.map((item) => (
             <div
               key={item.variantId}

@@ -14,3 +14,24 @@ export const LeafIcon = (p) => <Svg {...p}><path d="M5 19c0-8 5-14 15-14 0 10-6 
 export const CashIcon = (p) => <Svg {...p}><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.500" /></Svg>;
 export const HeadsetIcon = (p) => <Svg {...p}><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="1.500" /><rect x="17" y="14" width="4" height="6" rx="1.500" /></Svg>;
 export const GiftIcon = (p) => <Svg {...p}><rect x="3" y="8" width="18" height="4" rx="1" /><path d="M5 12v8h14v-8M12 8v12M12 8c-2.500 0-4-1-4-2.500S9.500 3 12 8c2.500-5 4-3.500 4-2.500S14.500 8 12 8z" /></Svg>;
+
+// Shared storefront contact-action icons.
+export const PhoneCallIcon = (p) => (
+  <Svg {...p}>
+    <path d="M8.4 3.4 5.7 2.6a2 2 0 0 0-2.3 1.2l-1 2.7a2 2 0 0 0 .1 1.5A21 21 0 0 0 16 21.5a2 2 0 0 0 1.5.1l2.7-1a2 2 0 0 0 1.2-2.3l-.8-2.7a2 2 0 0 0-2.1-1.4l-2.5.3a17 17 0 0 1-6.5-6.5l.3-2.5a2 2 0 0 0-1.4-2.1Z" />
+  </Svg>
+);
+
+export const WhatsAppIcon = (p) => (
+  <Svg {...p}>
+    <path d="M20.4 11.9a8.4 8.4 0 0 1-12.5 7.3L3.5 20.5l1.3-4.4a8.4 8.4 0 1 1 15.6-4.2Z" />
+    <path d="M8.4 8.1c.5 3.2 3.1 5.9 6.5 7.4l1.9-1.2-2.4-1.4-1.1 1a9 9 0 0 1-3.4-3.4l1-1.1-1.3-2.4-1.2 1.1Z" />
+  </Svg>
+);
+
+export const ShareIcon = (p) => (
+  <Svg {...p}>
+    <path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5" />
+    <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+  </Svg>
+);

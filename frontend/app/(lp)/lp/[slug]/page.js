@@ -30,7 +30,7 @@ export default async function Landing({ params }) {
 
   return (
     <div className="pb-20 md:pb-0">
-      <header className="border-b border-line bg-white">
+      <header className="border-b border-line bg-canvas">
         <Container className="flex items-center justify-between py-2.5">
           <img src={s.logo_url || '/logo.png'} alt={s.site_name || 'Aayash E-Mart'} className="h-9 w-auto sm:h-11" />
           <p className="flex items-center gap-1.5 text-xs font-medium text-brown sm:text-sm"><CashIcon size={18} />Cash on delivery</p>
@@ -40,7 +40,7 @@ export default async function Landing({ params }) {
       <section className="bg-tint">
         <Container className="grid items-center gap-6 py-8 sm:py-12 md:grid-cols-2 md:gap-10">
           <div>
-            {page.badge && <span className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-bold text-ink">{page.badge}</span>}
+            {page.badge && <span className="inline-block rounded-full bg-accent px-3 py-1 text-xs font-bold text-onaccent">{page.badge}</span>}
             <h1 className="mt-3 text-3xl font-bold leading-[1.15] text-brown sm:text-5xl">{page.headline || page.title}</h1>
             {page.subheadline && <p className="mt-3 text-base text-ink/80 sm:text-lg">{page.subheadline}</p>}
             {main && (
@@ -51,10 +51,10 @@ export default async function Landing({ params }) {
               </p>
             )}
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <a href="#order" className="rounded-lg bg-primary px-8 py-3.5 text-base font-bold text-ink hover:bg-primary-hover">{cta}</a>
+              <a href="#order" className="rounded-lg bg-primary px-8 py-3.5 text-base font-bold text-onprimary hover:bg-primary-hover">{cta}</a>
               {avg && <p className="text-sm text-ink/80"><Stars n={Math.round(Number(avg))} /> <b>{avg}</b> from {page.reviews.length} {page.reviews.length === 1 ? 'review' : 'reviews'}</p>}
             </div>
-            {offerGifts.length > 0 && <p className="mt-4 inline-flex items-start gap-2 rounded-lg bg-white px-3 py-2 text-sm text-brown"><GiftIcon size={18} className="mt-px shrink-0" /><span><b>Free gifts included:</b> {offerGifts.map((g) => `${g.qty > 1 ? `${g.qty} × ` : ''}${g.name}`).join(', ')}</span></p>}
+            {offerGifts.length > 0 && <p className="mt-4 inline-flex items-start gap-2 rounded-lg bg-canvas px-3 py-2 text-sm text-brown"><GiftIcon size={18} className="mt-px shrink-0" /><span><b>Free gifts included:</b> {offerGifts.map((g) => `${g.qty > 1 ? `${g.qty} × ` : ''}${g.name}`).join(', ')}</span></p>}
           </div>
           {page.hero_image && <img src={page.hero_image} alt="" className="aspect-[4/3] w-full rounded-2xl object-cover shadow-sm md:max-h-[420px]" />}
         </Container>
@@ -109,12 +109,12 @@ export default async function Landing({ params }) {
         </Container>
       )}
 
-      <section className="mt-10 bg-footer text-white sm:mt-14">
+      <section className="mt-10 bg-footer text-footer-text sm:mt-14">
         <Container className="flex flex-col items-center gap-4 py-9 text-center sm:py-12">
           <h2 className="text-2xl font-bold sm:text-3xl">Don’t miss out</h2>
-          <p className="max-w-[40ch] text-white/80">{page.offer_note || 'This offer ends soon. Order today and pay when it arrives.'}</p>
+          <p className="max-w-[40ch] text-footer-text/80">{page.offer_note || 'This offer ends soon. Order today and pay when it arrives.'}</p>
           <Countdown until={page.offer_ends_at} />
-          <a href="#order" className="mt-1 rounded-lg bg-primary px-9 py-3.5 text-base font-bold text-ink hover:bg-primary-hover">{cta}</a>
+          <a href="#order" className="mt-1 rounded-lg bg-primary px-9 py-3.5 text-base font-bold text-onprimary hover:bg-primary-hover">{cta}</a>
         </Container>
       </section>
 
@@ -125,7 +125,7 @@ export default async function Landing({ params }) {
       <Container className="mt-10 sm:mt-14">
         <div className="grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3">
           {[[CashIcon, 'Cash on delivery', 'Pay when your order arrives'], [TruckIcon, 'Fast delivery', s.delivery_area_text || 'Careful, on-time delivery'], [HeadsetIcon, 'Order support', s.contact_phone ? `Call ${s.contact_phone}` : 'We help if anything goes wrong']].map(([Icon, t, d]) => (
-            <div key={t} className="flex items-center gap-3 bg-white px-5 py-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-tint text-brown"><Icon size={20} /></span><div><p className="text-sm font-semibold">{t}</p><p className="text-xs text-muted">{d}</p></div></div>
+            <div key={t} className="flex items-center gap-3 bg-canvas px-5 py-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-tint text-brown"><Icon size={20} /></span><div><p className="text-sm font-semibold">{t}</p><p className="text-xs text-muted">{d}</p></div></div>
           ))}
         </div>
       </Container>
@@ -141,11 +141,11 @@ export default async function Landing({ params }) {
         </Container>
       )}
 
-      <footer className="mt-12 bg-footer py-8 text-center text-sm text-white/70">
+      <footer className="mt-12 bg-footer py-8 text-center text-sm text-footer-text/70">
         <Container>
-          <p className="font-semibold text-white">{s.site_name || 'Aayash E-Mart'}</p>
+          <p className="font-semibold text-footer-text">{s.site_name || 'Aayash E-Mart'}</p>
           <p className="mt-1">{[s.contact_phone, s.contact_email].filter(Boolean).join(' · ')}</p>
-          <p className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1">{site.footerPages.filter((p, i, a) => a.findIndex((x) => x.title === p.title) === i).slice(0, 4).map((p) => <Link key={p.slug} href={`/pages/${p.slug}`} className="hover:text-white hover:underline">{p.title}</Link>)}<Link href="/" className="hover:text-white hover:underline">Visit our shop</Link></p>
+          <p className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1">{site.footerPages.filter((p, i, a) => a.findIndex((x) => x.title === p.title) === i).slice(0, 4).map((p) => <Link key={p.slug} href={`/pages/${p.slug}`} className="hover:text-footer-text hover:underline">{p.title}</Link>)}<Link href="/" className="hover:text-footer-text hover:underline">Visit our shop</Link></p>
         </Container>
       </footer>
 
