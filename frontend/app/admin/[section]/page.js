@@ -3,7 +3,8 @@ import Icon from '@/components/admin/Icon';
 import { NAV } from '@/components/admin/nav';
 
 // Placeholder for sidebar sections that do not have their own page yet.
-export default function AdminSection({ params }) {
+export default async function AdminSection(props) {
+  const params = await props.params;
   const item = NAV.find((n) => n.href === `/admin/${params.section}`);
   if (!item) notFound();
   return (

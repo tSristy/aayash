@@ -11,7 +11,8 @@ export const metadata = { title: 'Shop all – Aayash E-Mart' };
 
 const linkCls = (on) => `block rounded-md px-2.5 py-1.5 text-sm ${on ? 'bg-tint font-semibold text-brown' : 'text-ink hover:bg-tint'}`;
 
-export default async function Products({ searchParams }) {
+export default async function Products(props) {
+  const searchParams = await props.searchParams;
   const { category = '', q = '', sort = 'popular', deal = '', brand = '' } = searchParams;
   const qs = (o) => {
     const p = new URLSearchParams();

@@ -1,15 +1,51 @@
-// Browser calls use relative URLs: Next rewrites /api/* and /uploads/* to the backend (see next.config.js),
-// so cookies stay same-site and no CORS is needed. Server components call the backend directly.
-export const API = '';
-const INTERNAL = (process.env.AYASHMART_BACKEND_INTERNAL_URL || 'http://127.0.0.1:4000').replace(/\/$/, '');
 
-// Server-side fetch that never throws: returns `fallback` if the API is down or returns an error.
+export const API = '';
+
+function getBackendUrl() {
+  return (
+    process.env.AYASHMART_PUBLIC_API_ORIGIN ||
+    process.env.AYASHMART_BACKEND_INTERNAL_URL ||
+    'http://127.0.0.1:4000'
+  ).replace(/\/$/, '');
+}
+
+// Server-side public API fetching
 export async function safe(path, fallback) {
   try {
-    const res = await fetch(INTERNAL + path, { cache: 'no-store' });
-    if (!res.ok) return fallback;
-    return await res.json();
-  } catch {
+    if (
+      typeof path !== 'string' ||
+      !path.startsWith('/api/')
+    ) {
+      return fallback;
+    }
+
+    const response = await fetch(
+      `${getBackendUrl()}${path}`,
+      {
+        cache: 'no-store',
+        redirect: 'error',
+        signal: AbortSignal.timeout(10000),
+      }
+    );
+
+    if (!response.ok) {
+      console.error(
+        'Public API request failed:',
+        path.split('?')[0],
+        response.status
+      );
+
+      return fallback;
+    }
+
+    return await response.json();
+
+  } catch (error) {
+    console.error(
+      'Public API connection failed:',
+      error?.message || error
+    );
+
     return fallback;
   }
 }

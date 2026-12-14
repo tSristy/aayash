@@ -12,12 +12,14 @@ import ProductGrid from '@/components/ui/ProductGrid';
 import { Section, SectionHead } from '@/components/ui/Section';
 import { safe } from '@/lib/api';
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params;
   const p = await safe(`/api/products/${params.slug}`, null);
   return { title: p ? `${p.name} – Aayash E-Mart` : 'Product not found' };
 }
 
-export default async function ProductPage({ params }) {
+export default async function ProductPage(props) {
+  const params = await props.params;
   const p = await safe(`/api/products/${params.slug}`, null);
   if (!p) notFound();
   const def = p.variants?.find((v) => v.is_default) || p.variants?.[0];

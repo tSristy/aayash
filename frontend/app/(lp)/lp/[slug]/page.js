@@ -10,14 +10,16 @@ import { safe } from '@/lib/api';
 import { getSite } from '@/lib/site';
 import { money } from '@/lib/format';
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params;
   const p = await safe(`/api/landing/${params.slug}`, null);
   return { title: p?.title || 'Offer', robots: { index: false } };
 }
 
 const Stars = ({ n }) => <span aria-label={`${n} out of 5`} className="text-accent">{'★'.repeat(n)}<span className="text-line">{'★'.repeat(5 - n)}</span></span>;
 
-export default async function Landing({ params }) {
+export default async function Landing(props) {
+  const params = await props.params;
   const [page, site] = await Promise.all([safe(`/api/landing/${params.slug}`, null), getSite()]);
   if (!page) notFound();
   const s = site.settings;
