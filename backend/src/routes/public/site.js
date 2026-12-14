@@ -38,7 +38,7 @@ router.get('/pages/:slug', route(async (req, res) => {
 const lines = (t) => String(t || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => l.split('|').map((x) => x.trim()));
 
 router.get('/home-sections', route(async (_req, res) => {
-  const [rows] = await pool.query('SELECT id, title, subtitle, source, source_value, product_ids, limit_n, layout, banner_url, link_url FROM home_sections WHERE is_active = 1 ORDER BY sort_order, id LIMIT 30');
+  const [rows] = await pool.query('SELECT id, title, subtitle, source, source_value, product_ids, limit_n, layout, banner_url, link_url FROM home_sections WHERE is_active = 1 AND NOT (source IN (\'category\',\'brand\') AND (source_value IS NULL OR source_value = \'\')) AND NOT (source = \'manual\' AND (product_ids IS NULL OR product_ids IN (\'\', \'[]\'))) ORDER BY sort_order, id LIMIT 30');
   res.json({ items: rows.map((r) => { let ids = []; try { ids = typeof r.product_ids === 'string' ? JSON.parse(r.product_ids) : (r.product_ids || []); } catch { ids = []; } return { ...r, product_ids: Array.isArray(ids) ? ids.map(Number).filter(Boolean) : [] }; }) });
 }));
 

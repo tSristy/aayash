@@ -70,3 +70,12 @@ test('home sections: admin creates them, the shop gets them in order, products r
   const badSource = await mk({ title: 'x', source: 'nonsense' });
   assert.equal(badSource.status, 400);
 });
+
+test('a section with no category/brand/products picked is hidden from the shop instead of showing the wrong products', async () => {
+  const mk = (b) => admin.post('/api/admin/ops/cms/home-sections', { is_active: true, sort_order: 50, ...b });
+  await mk({ title: 'No brand yet', source: 'brand' });
+  await mk({ title: 'No category yet', source: 'category', source_value: '' });
+  await mk({ title: 'No products yet', source: 'manual', product_ids: '[]' });
+  const pub = await t.raw('GET', '/api/home-sections', { origin: false });
+  assert.ok(!pub.body.items.some((s) => /No (brand|category|products) yet/.test(s.title)));
+});
